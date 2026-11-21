@@ -1,4 +1,4 @@
-// WorldContentGeneratorTests.cs
+﻿// WorldContentGeneratorTests.cs
 // Copyright (c) 50PSoftware
 
 using GameEngineTools.World.Data;
@@ -480,7 +480,7 @@ public class WorldContentGeneratorTests
         {
             var shed = locations.SingleOrDefault(l => l.Descriptor.Id == house + "_shed");
             Assert.IsNotNull(shed, $"{house} has a shed.");
-            Assert.AreEqual(LocationType.Work, shed.Descriptor.Type);
+            Assert.AreEqual(LocationType.ToolShed, shed.Descriptor.Type, "A type nobody is sent to by MoveTo:<type>.");
             Assert.IsTrue(connections.Any(c => c.Item1 == house && c.Item2 == house + "_shed"), "House to shed.");
             Assert.IsTrue(connections.Any(c => c.Item1 == house + "_shed" && c.Item2 == house), "Shed to house.");
         }

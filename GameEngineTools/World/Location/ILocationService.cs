@@ -28,7 +28,10 @@ namespace GameEngineTools.World.Location
         Rest,
 
         /// <summary>Large public spaces with no dominant character — roads, fields.</summary>
-        Public
+        Public,
+
+        /// <summary>A tool shed beside a home: where tools are kept, never a place anyone is sent to by a <c>MoveTo:&lt;type&gt;</c> request.</summary>
+        ToolShed
     }
 
     /// <summary>

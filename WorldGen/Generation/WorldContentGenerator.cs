@@ -1,4 +1,4 @@
-// WorldContentGenerator.cs
+﻿// WorldContentGenerator.cs
 // Copyright (c) 50PSoftware
 
 using GameEngineTools.Characters.Engines.Physiology;
@@ -122,7 +122,7 @@ public static class WorldContentGenerator
         /// (existing callers/tests expect exactly the locations they asked for); WorldGen's own
         /// CLI (<c>WorldGen/Program.cs</c>) turns this on by default for real runs.</summary>
         bool GenerateHouses = false,
-        /// <summary>Whether every house gets a tool shed (<c>"{house}_shed"</c>, a <see cref="LocationType.Work"/> courtyard a few metres from it) where its people keep their own tools; needs <see cref="GenerateHouses"/>.
+        /// <summary>Whether every house gets a tool shed (<c>"{house}_shed"</c>, a <see cref="LocationType.ToolShed"/> courtyard a few metres from it) where its people keep their own tools; needs <see cref="GenerateHouses"/>.
         /// Opt-in here for the same reason as <see cref="GenerateHouses"/>.</summary>
         bool GenerateSheds = false,
         int HousesPerVillage = 4,
@@ -709,7 +709,7 @@ public static class WorldContentGenerator
             NoisePerPerson: 0.03,
             Capacity: 2,
             AllowsPrivacy: false,
-            Type: LocationType.Work,
+            Type: LocationType.ToolShed,
             Terrain: TerrainType.Courtyard,
             DangerLevel: 0.0,
             AllowsPickup: true,
