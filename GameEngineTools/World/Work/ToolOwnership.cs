@@ -53,21 +53,11 @@ namespace GameEngineTools.World.Work
                     : residents.ToList();
                 var owner = candidates.OrderBy(r => load[r.Id]).First().Id;
                 load[owner]++;
-                // A personal tool lives in the shed beside its owner's home when the home has one; otherwise it stays where it was made.
-                var ownerHome = residents.First(r => r.Id == owner).HomeLocationId;
-                var shed = ShedOf(ownerHome);
                 provider.RemoveObject(tool.LocationId, tool.Id);
-                provider.AddObject(map.GetConnections(shed).Any() ? tool with { OwnerId = owner, LocationId = shed, StoredAt = shed } : tool with { OwnerId = owner });
+                provider.AddObject(tool with { OwnerId = owner });
             }
 
             return personal;
-        }
-
-        /// <summary>Gets the id of the tool shed beside a home (the home's id with a <c>_shed</c> suffix; whether it exists is for the map to say).</summary>
-        /// <param name="homeLocationId">The home location.</param>
-        public static string ShedOf(string homeLocationId)
-        {
-            return homeLocationId + "_shed";
         }
 
         /// <summary>Multi-source Dijkstra: for every location reachable from a home, the home that is nearest to it.</summary>
