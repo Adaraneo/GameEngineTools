@@ -132,6 +132,26 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void APersonalTool_LivesInTheShedBesideItsOwnersHome_WhenTheHomeHasOne()
+        {
+            var (db, provider) = NewWorld();
+            using (db)
+            {
+                AddSickles(provider);
+                db.ExecuteScript("INSERT INTO Locations (Id, DisplayName, Type) VALUES ('near', 'Near', 'Rest');");
+                db.ExecuteScript("INSERT INTO Locations (Id, DisplayName, Type) VALUES ('near_shed', 'Shed', 'Work');");
+                var roads = Roads(("farm", "near", 100.0), ("near", ToolOwnership.ShedOf("near"), 8.0));
+
+                ToolOwnership.AssignPersonalTools(provider, roads, new[] { (Owner, "near") });
+
+                var personal = provider.GetAllObjects().Where(o => o.OwnerId == Owner).ToList();
+                Assert.AreEqual(2, personal.Count);
+                Assert.IsTrue(personal.All(o => o.LocationId == "near_shed" && o.StoredAt == "near_shed"), "Its shed is the one beside the owner's home, and it lies there.");
+                Assert.IsTrue(provider.GetAllObjects().Where(o => o.OwnerId is null && o.Category == WorldObjectCategory.Tool).All(o => o.LocationId == "farm"), "Common tools stay at the farm.");
+            }
+        }
+
+        [TestMethod]
         public void PeopleSharingTheNearestHome_SplitTheToolsBetweenThem()
         {
             var (db, provider) = NewWorld();

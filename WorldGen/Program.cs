@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Reflection;
 using GameEngineTools.World.Data;
 using WorldGen;
@@ -141,6 +141,7 @@ var genOptions = new WorldContentGenerator.Options(
     // convention as TectonicSeed above.
     ClimateSeed: planet.Seed,
     GenerateHouses: options.GenerateHouses,
+    GenerateSheds: options.GenerateHouses && options.GenerateSheds,
     GenerateCemetery: options.GenerateCemetery,
     GenerateProductionChain: options.GenerateProductionChain,
     GenerateWorkplaces: options.GenerateWorkplaces,
@@ -214,6 +215,8 @@ internal sealed class CliOptions
     /// (<c>--no-houses</c> disables). On by default so a plain run is ready for a character
     /// simulation (e.g. GameSandbox) to assign homes from.</summary>
     public bool GenerateHouses { get; init; } = true;
+    /// <summary>Whether every house gets a tool shed beside it (<c>--no-sheds</c> disables); needs houses.</summary>
+    public bool GenerateSheds { get; init; } = true;
     /// <summary>Whether a single deterministic-id cemetery location is created
     /// (<c>--no-cemetery</c> disables).</summary>
     public bool GenerateCemetery { get; init; } = true;
@@ -247,7 +250,7 @@ internal sealed class CliOptions
                         [--seed <celé číslo, výchozí náhodné>]
                         [--nutrition-csv <cesta>, výchozí .\Nutrition.csv v aktuální složce,
                                             jinak vestavěný výchozí katalog]
-                        [--no-houses] [--no-cemetery] [--no-production] [--no-workplaces] [--farm-people N]
+                        [--no-houses] [--no-sheds] [--no-cemetery] [--no-production] [--no-workplaces] [--farm-people N]
 
             Kromě samotných osad (ve výchozím nastavení) přidá ke každé vesnici/městu pár
             obytných Rest lokací ("domů"), jeden hřbitov na deterministickém id
@@ -309,6 +312,7 @@ internal sealed class CliOptions
         int? seed = null;
         string? nutritionCsvPath = null;
         var generateHouses = true;
+        var generateSheds = true;
         var generateCemetery = true;
         var generateProductionChain = true;
         var generateWorkplaces = true;
@@ -368,6 +372,9 @@ internal sealed class CliOptions
                     break;
                 case "--no-houses":
                     generateHouses = false;
+                    break;
+                case "--no-sheds":
+                    generateSheds = false;
                     break;
                 case "--no-cemetery":
                     generateCemetery = false;
@@ -435,6 +442,7 @@ internal sealed class CliOptions
             Seed = seed,
             NutritionCsvPath = nutritionCsvPath,
             GenerateHouses = generateHouses,
+            GenerateSheds = generateSheds,
             GenerateCemetery = generateCemetery,
             GenerateProductionChain = generateProductionChain,
             FarmedPeople = farmedPeople,

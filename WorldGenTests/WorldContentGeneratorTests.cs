@@ -461,6 +461,45 @@ public class WorldContentGeneratorTests
     }
 
     [TestMethod]
+    public void Generate_ShedsEnabled_EveryHouseGetsAToolShedBesideIt_ConnectedBothWays()
+    {
+        using var db = NewWorldDb();
+        var tiles = new[] { FlatTile(50.0) };
+        var options = new WorldContentGenerator.Options(
+            Count: 1, MinDistanceMeters: 10.0, ForcedTier: WorldContentGenerator.SettlementTier.Village,
+            GenerateHouses: true, GenerateSheds: true, HousesPerVillage: 3);
+
+        WorldContentGenerator.Generate(db, tiles, options, new Random(50), Catalog);
+
+        var locations = db.GetAllLocations();
+        var houses = locations.Where(l => l.Descriptor.Type == LocationType.Rest).Select(l => l.Descriptor.Id).ToList();
+        var connections = db.GetAllConnections().ToList();
+
+        Assert.AreEqual(3, houses.Count);
+        foreach (var house in houses)
+        {
+            var shed = locations.SingleOrDefault(l => l.Descriptor.Id == house + "_shed");
+            Assert.IsNotNull(shed, $"{house} has a shed.");
+            Assert.AreEqual(LocationType.Work, shed.Descriptor.Type);
+            Assert.IsTrue(connections.Any(c => c.Item1 == house && c.Item2 == house + "_shed"), "House to shed.");
+            Assert.IsTrue(connections.Any(c => c.Item1 == house + "_shed" && c.Item2 == house), "Shed to house.");
+        }
+    }
+
+    [TestMethod]
+    public void Generate_ShedsNotAsked_AddsNone()
+    {
+        using var db = NewWorldDb();
+        var options = new WorldContentGenerator.Options(
+            Count: 1, MinDistanceMeters: 10.0, ForcedTier: WorldContentGenerator.SettlementTier.Village,
+            GenerateHouses: true, HousesPerVillage: 3);
+
+        WorldContentGenerator.Generate(db, new[] { FlatTile(50.0) }, options, new Random(50), Catalog);
+
+        Assert.IsFalse(db.GetAllLocations().Any(l => l.Descriptor.Id.EndsWith("_shed", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public void Generate_HousesEnabled_TownGetsASquare_ConnectedToParent()
     {
         using var db = NewWorldDb();

@@ -122,6 +122,9 @@ public static class WorldContentGenerator
         /// (existing callers/tests expect exactly the locations they asked for); WorldGen's own
         /// CLI (<c>WorldGen/Program.cs</c>) turns this on by default for real runs.</summary>
         bool GenerateHouses = false,
+        /// <summary>Whether every house gets a tool shed (<c>"{house}_shed"</c>, a <see cref="LocationType.Work"/> courtyard a few metres from it) where its people keep their own tools; needs <see cref="GenerateHouses"/>.
+        /// Opt-in here for the same reason as <see cref="GenerateHouses"/>.</summary>
+        bool GenerateSheds = false,
         int HousesPerVillage = 4,
         int HousesPerTown = 10,
         /// <summary>Whether a single cemetery location is created at a deterministic id
@@ -675,6 +678,11 @@ public static class WorldContentGenerator
                     worldDb.InsertConnection(backId, houseId, distance);
                     created++;
 
+                    if (options.GenerateSheds)
+                    {
+                        created += AddHouseShed(worldDb, houseId, hx, hy, parent, options);
+                    }
+
                     backId = houseId;
                     backX = hx;
                     backY = hy;
@@ -682,6 +690,39 @@ public static class WorldContentGenerator
             }
         }
         return created;
+    }
+
+    // A shed stands a few metres from its house (a pick), close enough that putting a tool away is a step, not a journey.
+    private const double ShedOffsetXMeters = 6.0;
+    private const double ShedOffsetYMeters = 4.0;
+
+    /// <summary>Adds the tool shed of one house (<c>"{house}_shed"</c>) beside it, connected both ways; returns the connections created.</summary>
+    private static int AddHouseShed(SqliteWorldDatabase worldDb, string houseId, double houseX, double houseY, Placed parent, Options options)
+    {
+        var shedId = $"{houseId}_shed";
+        var shedX = houseX + ShedOffsetXMeters;
+        var shedY = houseY + ShedOffsetYMeters;
+        var descriptor = new LocationDescriptor(
+            Id: shedId,
+            DisplayName: $"Kůlna u domu {houseId[(houseId.LastIndexOf('_') + 1)..]}",
+            BaseNoise: 0.02,
+            NoisePerPerson: 0.03,
+            Capacity: 2,
+            AllowsPrivacy: false,
+            Type: LocationType.Work,
+            Terrain: TerrainType.Courtyard,
+            DangerLevel: 0.0,
+            AllowsPickup: true,
+            NormId: null,
+            X: shedX,
+            Y: shedY,
+            AltitudeMeters: parent.Tile.SampleAt(shedX, shedY));
+        worldDb.InsertLocation(descriptor, options.Region);
+
+        var distance = Math.Sqrt((ShedOffsetXMeters * ShedOffsetXMeters) + (ShedOffsetYMeters * ShedOffsetYMeters));
+        worldDb.InsertConnection(houseId, shedId, distance);
+        worldDb.InsertConnection(shedId, houseId, distance);
+        return 1;
     }
 
     /// <summary>Creates the one <see cref="LocationType.Social"/> "square" sub-location a Town
