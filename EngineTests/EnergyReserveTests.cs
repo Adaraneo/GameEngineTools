@@ -234,6 +234,82 @@ namespace EngineTests
             Assert.IsNull(FoodEnergy.PortionKcal(water, catalog, GameEngineTools.World.Objects.Crops.CropConfig.Default));
         }
 
+        [TestMethod]
+        public void StarvationRisk_IsZeroAtANormalBody_AndRisesToTheMaximumAtTheLethalBmi()
+        {
+            var height = 175.0;
+            EnergyReserveState AtBmi(double bmi) => new(bmi * 1.75 * 1.75 * 0.8, bmi * 1.75 * 1.75 * 0.2, 14.0);
+
+            Assert.AreEqual(0.0, EnergyMath.StarvationRiskPerHour(AtBmi(22.0), height, false, Cfg), 1e-12);
+            Assert.AreEqual(0.0, EnergyMath.StarvationRiskPerHour(AtBmi(Cfg.StarvationLethalBmiMale + Cfg.StarvationOnsetBmiMargin), height, false, Cfg), 1e-12);
+            Assert.AreEqual(Cfg.StarvationMaxRiskPerHour * 0.5, EnergyMath.StarvationRiskPerHour(AtBmi(14.5), height, false, Cfg), 1e-9);
+            Assert.AreEqual(Cfg.StarvationMaxRiskPerHour, EnergyMath.StarvationRiskPerHour(AtBmi(12.0), height, false, Cfg), 1e-12, "Below the lethal BMI the risk stays at the maximum.");
+        }
+
+        [TestMethod]
+        public void StarvationRisk_ForAWoman_StartsAtALowerBmiThanForAMan()
+        {
+            var height = 165.0;
+            var body = new EnergyReserveState(10.0, 22.0, 14.0);
+            var bmi = EnergyMath.Bmi(body, height);
+
+            Assert.IsTrue(bmi > Cfg.StarvationLethalBmiFemale && bmi < Cfg.StarvationLethalBmiMale + Cfg.StarvationOnsetBmiMargin, $"Test body must sit between the two onsets, BMI {bmi:F1}.");
+            Assert.IsTrue(EnergyMath.StarvationRiskPerHour(body, height, false, Cfg) > EnergyMath.StarvationRiskPerHour(body, height, true, Cfg));
+        }
+
+        [TestMethod]
+        public void StarvationRisk_ADayAfterANormalMeal_IsZero_ButTheFullFastEndsInTheDeathWindow()
+        {
+            var engine = BuildEngine();
+            var ctx = BuildContext(null, 70.0, 175.0, 0.20);
+            var day = 0;
+            var riskStarted = -1;
+            for (; day < 120; day++)
+            {
+                for (var i = 0; i < 26; i++)
+                {
+                    engine.Tick(new WDateTime(0), WTimeSpan.FromHours(1), ctx, new EventCollector());
+                }
+
+                var risk = EnergyMath.StarvationRiskPerHour(engine.State.EnergyReserve, 175.0, false, Cfg);
+                if (risk > 0.0 && riskStarted < 0)
+                {
+                    riskStarted = day;
+                }
+
+                if (riskStarted < 0)
+                {
+                    Assert.AreEqual(0.0, risk, 1e-12);
+                }
+            }
+
+            Assert.IsTrue(riskStarted is > 20 and < 90, $"The starvation risk must start after weeks, not days (day {riskStarted}); bug detector, not a tuning target.");
+        }
+
+        [TestMethod]
+        public void HungerFloor_IsZeroAboveUnderweight_AndRisesLinearlyToTheMaximumAtTheLethalBmi()
+        {
+            var height = 175.0;
+            EnergyReserveState AtBmi(double bmi) => new(bmi * 1.75 * 1.75 * 0.8, bmi * 1.75 * 1.75 * 0.2, 14.0);
+
+            Assert.AreEqual(0.0, EnergyMath.HungerFloor(AtBmi(20.0), height, false, Cfg), 1e-12);
+            Assert.AreEqual(Cfg.HungerFloorMax, EnergyMath.HungerFloor(AtBmi(Cfg.StarvationLethalBmiMale), height, false, Cfg), 1e-9);
+            Assert.AreEqual(Cfg.HungerFloorMax / 2.0, EnergyMath.HungerFloor(AtBmi((Cfg.HungerFloorBmi + Cfg.StarvationLethalBmiMale) / 2.0), height, false, Cfg), 1e-9);
+        }
+
+        [TestMethod]
+        public void Tick_AThinBody_KeepsAHungerFloor_EvenRightAfterEating()
+        {
+            var engine = BuildEngine();
+            var ctx = BuildContext(null, 45.0, 175.0, 0.05);
+
+            engine.Tick(new WDateTime(0), WTimeSpan.FromHours(1), ctx, new EventCollector());
+
+            var floor = EnergyMath.HungerFloor(engine.State.EnergyReserve, 175.0, false, Cfg);
+            Assert.IsTrue(floor > 10.0, $"A 45 kg man of 175 cm is far below the underweight BMI (floor {floor:F1}).");
+            Assert.IsTrue(engine.State.Hunger >= floor - 1e-9);
+        }
+
         private static DefaultPhysiologyEngine BuildEngine()
         {
             var cfg = Options.Create(new PhysiologyConfig(EnableMenstrualCycle: false));

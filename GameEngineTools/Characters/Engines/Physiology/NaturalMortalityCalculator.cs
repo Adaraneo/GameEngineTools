@@ -17,8 +17,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <param name="s">Current physiology state.</param>
         /// <param name="ageYears">Character age in game years.</param>
         /// <param name="cfg">Engine configuration supplying mortality curve parameters.</param>
+        /// <param name="starvationRisk">Hourly risk from emaciation, from <see cref="EnergyMath.StarvationRiskPerHour"/>.</param>
         /// <returns>Hourly mortality risk in [0, <see cref="PhysiologyConfig.NaturalMortalityMaxRiskPerHour"/>].</returns>
-        internal static double ComputeHourlyRisk(PhysiologyState s, int ageYears, PhysiologyConfig cfg)
+        internal static double ComputeHourlyRisk(PhysiologyState s, int ageYears, PhysiologyConfig cfg, double starvationRisk = 0.0)
         {
             var risk = 0.0;
 
@@ -52,9 +53,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
             if (WaterMath.IsLethal(s, cfg))
                 risk += cfg.NaturalMortalityDehydrationRisk;
 
-            // Starvation: terminal hunger kills within weeks.
-            if (s.Hunger >= cfg.NaturalMortalityStarvationThreshold)
-                risk += cfg.NaturalMortalityStarvationRisk;
+            // Starvation: emaciation (BMI) kills within weeks; hunger as a feeling does not.
+            risk += starvationRisk;
 
             // Exhaustion: extreme energy depletion with sustained sleep debt.
             if (s.Energy <= cfg.NaturalMortalityExhaustionEnergyMax && s.SleepDebtHours >= cfg.NaturalMortalityExhaustionSleepDebtMin)
@@ -78,7 +78,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// Age, bone and muscle frailty map to <see cref="DeathCause.OldAge"/>; allostatic and immune load to
         /// <see cref="DeathCause.SystemicFailure"/>.
         /// </summary>
-        internal static DeathCause ResolveCause(PhysiologyState s, int ageYears, PhysiologyConfig cfg)
+        internal static DeathCause ResolveCause(PhysiologyState s, int ageYears, PhysiologyConfig cfg, double starvationRisk = 0.0)
         {
             var cause = DeathCause.OldAge;
             var best = AgeFrailtyRisk(s, ageYears, cfg);
@@ -92,7 +92,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
 
             Consider(DeathCause.SystemicFailure, SystemicRisk(s, cfg));
             Consider(DeathCause.Heatstroke, HeatRisk(s, ageYears, cfg));
-            Consider(DeathCause.Starvation, s.Hunger >= cfg.NaturalMortalityStarvationThreshold ? cfg.NaturalMortalityStarvationRisk : 0.0);
+            Consider(DeathCause.Starvation, starvationRisk);
             Consider(DeathCause.Dehydration, WaterMath.IsLethal(s, cfg) ? cfg.NaturalMortalityDehydrationRisk : 0.0);
             Consider(DeathCause.Exhaustion,
                 s.Energy <= cfg.NaturalMortalityExhaustionEnergyMax && s.SleepDebtHours >= cfg.NaturalMortalityExhaustionSleepDebtMin

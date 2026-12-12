@@ -59,9 +59,8 @@ namespace EngineTests
         [TestMethod]
         public void ComputeHourlyRisk_StarvationStateYoungCharacter_RiskAboveZero()
         {
-            // Hunger=100, Thirst=100 → starvation contribution should make risk > 0
-            var state = NominalState() with { Hunger = 100, Thirst = 100, WaterDeficitL = 8.0 };
-            var risk = NaturalMortalityCalculator.ComputeHourlyRisk(state, ageYears: 25, cfg: DefaultCfg);
+            var state = NominalState();
+            var risk = NaturalMortalityCalculator.ComputeHourlyRisk(state, ageYears: 25, cfg: DefaultCfg, starvationRisk: DefaultCfg.StarvationMaxRiskPerHour);
 
             Assert.IsTrue(risk > 0,
                 $"Young character in terminal starvation must have risk > 0. Got {risk:F8}");
@@ -101,7 +100,7 @@ namespace EngineTests
                 SleepDebtHours = 72,
                 Aging = new PhysicalAgingState(BoneDensity: 0.1, MuscleMassFraction: 0.2)
             };
-            var risk = NaturalMortalityCalculator.ComputeHourlyRisk(state, ageYears: 100, cfg: DefaultCfg);
+            var risk = NaturalMortalityCalculator.ComputeHourlyRisk(state, ageYears: 100, cfg: DefaultCfg, starvationRisk: DefaultCfg.StarvationMaxRiskPerHour);
 
             Assert.AreEqual(DefaultCfg.NaturalMortalityMaxRiskPerHour, risk, delta: 1e-10,
                 $"Risk must be capped at MaxRiskPerHour={DefaultCfg.NaturalMortalityMaxRiskPerHour}. Got {risk}");
@@ -114,18 +113,18 @@ namespace EngineTests
         [TestMethod]
         public void ResolveCause_HungerTerminal_ReturnsStarvation()
         {
-            var state = NominalState() with { Hunger = 100, Thirst = 20 };
-            var cause = NaturalMortalityCalculator.ResolveCause(state, ageYears: 30, DefaultCfg);
+            var state = NominalState() with { Thirst = 20 };
+            var cause = NaturalMortalityCalculator.ResolveCause(state, ageYears: 30, DefaultCfg, DefaultCfg.StarvationMaxRiskPerHour);
 
             Assert.AreEqual(DeathCause.Starvation, cause,
-                "Terminal hunger with normal thirst must resolve to Starvation.");
+                "An emaciated body with normal thirst must resolve to Starvation.");
         }
 
         [TestMethod]
         public void ResolveCause_DehydrationOutweighsStarvation_WhenBothTerminal()
         {
-            var state = NominalState() with { Hunger = 100, Thirst = 100, WaterDeficitL = 8.0 };
-            var cause = NaturalMortalityCalculator.ResolveCause(state, ageYears: 30, DefaultCfg);
+            var state = NominalState() with { Thirst = 100, WaterDeficitL = 8.0 };
+            var cause = NaturalMortalityCalculator.ResolveCause(state, ageYears: 30, DefaultCfg, DefaultCfg.StarvationMaxRiskPerHour);
 
             Assert.AreEqual(DeathCause.Dehydration, cause,
                 "Dehydration carries the larger hourly risk, so it is the cause when both are terminal.");
@@ -165,8 +164,8 @@ namespace EngineTests
         public void ResolveCause_StarvationOutweighsExhaustion_WhenBothPresent()
         {
             // Both conditions true — starvation has the larger hourly risk
-            var state = NominalState() with { Hunger = 100, Thirst = 20, Energy = 0, SleepDebtHours = 60 };
-            var cause = NaturalMortalityCalculator.ResolveCause(state, ageYears: 30, DefaultCfg);
+            var state = NominalState() with { Thirst = 20, Energy = 0, SleepDebtHours = 60 };
+            var cause = NaturalMortalityCalculator.ResolveCause(state, ageYears: 30, DefaultCfg, DefaultCfg.StarvationMaxRiskPerHour);
 
             Assert.AreEqual(DeathCause.Starvation, cause,
                 "Starvation carries the larger risk than Exhaustion when both conditions are met.");
@@ -287,7 +286,7 @@ namespace EngineTests
         public void Calibration_TerminalStarvation_KillsSlowerThanDehydration()
         {
             var hunger = NaturalMortalityCalculator.ComputeHourlyRisk(
-                NominalState() with { Hunger = 100 }, 30, DefaultCfg);
+                NominalState(), 30, DefaultCfg, DefaultCfg.StarvationMaxRiskPerHour);
             var thirst = NaturalMortalityCalculator.ComputeHourlyRisk(
                 NominalState() with { Thirst = 100, WaterDeficitL = 8.0 }, 30, DefaultCfg);
 

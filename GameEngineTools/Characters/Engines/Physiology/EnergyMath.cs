@@ -98,5 +98,36 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 LeanKg = Math.Max(cfg.MinLeanKg, lean + dLean)
             };
         }
+
+        /// <summary>Body mass index in kg/m2 from the stores and the height; 0 when the height is unknown.</summary>
+        internal static double Bmi(EnergyReserveState r, double heightCm)
+            => heightCm > 0.0 ? WeightKg(r) / Math.Pow(heightCm / 100.0, 2) : 0.0;
+
+        /// <summary>BMI at which starvation is lethal: about 13 in men and 11 in women (Henry 1990, from secondary summaries).</summary>
+        internal static double LethalBmi(bool female, PhysiologyConfig cfg)
+            => female ? cfg.StarvationLethalBmiFemale : cfg.StarvationLethalBmiMale;
+
+        /// <summary>Hourly death risk from emaciation: zero above the onset BMI, rising linearly to the configured maximum at the lethal BMI (shape and maximum are picks).</summary>
+        internal static double StarvationRiskPerHour(EnergyReserveState? r, double heightCm, bool female, PhysiologyConfig cfg)
+        {
+            var bmi = r is null ? 0.0 : Bmi(r, heightCm);
+            if (bmi <= 0.0)
+                return 0.0;
+
+            var lethal = LethalBmi(female, cfg);
+            var onset = lethal + cfg.StarvationOnsetBmiMargin;
+            return cfg.StarvationMaxRiskPerHour * Math.Clamp((onset - bmi) / (onset - lethal), 0.0, 1.0);
+        }
+
+        /// <summary>Lowest hunger score a thin body keeps: zero at the underweight BMI, rising linearly to the configured maximum at the lethal BMI (semistarvation raises hunger, Keys 1950; values a pick).</summary>
+        internal static double HungerFloor(EnergyReserveState? r, double heightCm, bool female, PhysiologyConfig cfg)
+        {
+            var bmi = r is null ? 0.0 : Bmi(r, heightCm);
+            if (bmi <= 0.0)
+                return 0.0;
+
+            var lethal = LethalBmi(female, cfg);
+            return cfg.HungerFloorMax * Math.Clamp((cfg.HungerFloorBmi - bmi) / (cfg.HungerFloorBmi - lethal), 0.0, 1.0);
+        }
     }
 }

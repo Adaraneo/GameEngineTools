@@ -382,6 +382,11 @@ namespace GameEngineTools.Characters.Engines.Physiology
             };
             s = AdvanceEnergyReserve(s, ctx, action, h);
 
+            var heightCm = ctx.HeightCm > 0.0 ? ctx.HeightCm : BodyConfig.ReferenceHeightCm;
+            var female = _biology == SexBiology.Female;
+            var starvationRisk = EnergyMath.StarvationRiskPerHour(s.EnergyReserve, heightCm, female, BodyConfig);
+            s = s with { Hunger = Math.Max(s.Hunger, EnergyMath.HungerFloor(s.EnergyReserve, heightCm, female, BodyConfig)) };
+
             // Nutrition drift — Calories/Protein decline and are replenished by eating;
             // Iron is restored by eating iron-rich food and decays passively; VitaminD declines slowly
             if (s.Nutrition is { } nut)
@@ -764,9 +769,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
 
             {
                 var ageYears = now.Date.Year - _birthDate.Year;
-                if (ageYears >= BodyConfig.NaturalMortalityGompertzStart || HasCriticalState(s))
+                if (ageYears >= BodyConfig.NaturalMortalityGompertzStart || HasCriticalState(s, starvationRisk))
                 {
-                    var risk = NaturalMortalityCalculator.ComputeHourlyRisk(s, ageYears, BodyConfig);
+                    var risk = NaturalMortalityCalculator.ComputeHourlyRisk(s, ageYears, BodyConfig, starvationRisk);
 
                     // Widowhood effect: a recently-bereaved surviving partner carries an elevated
                     // mortality hazard (acute cardiovascular stress), strongest in the first ~6 months
@@ -777,7 +782,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                     var tickRisk = 1.0 - Math.Pow(1.0 - risk, h);
                     if (ctx.Random.Chance(tickRisk))
                     {
-                        var cause = NaturalMortalityCalculator.ResolveCause(s, ageYears, BodyConfig);
+                        var cause = NaturalMortalityCalculator.ResolveCause(s, ageYears, BodyConfig, starvationRisk);
                         using (_log.BeginCharacterScope(ctx.Id.Value, nameof(DefaultPhysiologyEngine)))
                         {
                             _log.NaturalDeathOccurred(ctx.Id.Value.ToString(), cause.ToString(), ageYears, risk);
@@ -850,8 +855,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
             => Bereavement.BereavementMath.WidowhoodHazardMultiplier(
                 ctx.Snapshot.Bereavement, _biology, now, _bereavementCfg);
 
-        private bool HasCriticalState(PhysiologyState s) =>
-            s.Hunger >= BodyConfig.NaturalMortalityStarvationThreshold
+        private bool HasCriticalState(PhysiologyState s, double starvationRisk) =>
+            starvationRisk > 0.0
             || WaterMath.IsLethal(s, BodyConfig)
             || (s.Energy <= BodyConfig.NaturalMortalityExhaustionEnergyMax && s.SleepDebtHours >= BodyConfig.NaturalMortalityExhaustionSleepDebtMin)
             || s.AllostaticLoad >= BodyConfig.NaturalMortalityAlloThreshold

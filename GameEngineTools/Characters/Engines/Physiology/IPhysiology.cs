@@ -347,10 +347,6 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>ImmuneLoad point above which an acute-sepsis spike multiplier applies.</summary>
         double NaturalMortalityImmuneSpikeThreshold = 90.0,
         double NaturalMortalityImmuneSpikeMultiplier = 8.0,
-        /// <summary>Hunger level at or above which starvation mortality applies.</summary>
-        double NaturalMortalityStarvationThreshold = 95.0,
-        /// <summary>Hourly risk from terminal hunger. 0.0013/h → median death ~3 weeks.</summary>
-        double NaturalMortalityStarvationRisk = 0.0013,
         /// <summary>Thirst score treated as lethal by the behaviour layer (EmergencyNeeds, kept equal to <c>Behavior:LethalNeedLevel</c> by a test); the death hazard itself starts at <see cref="DehydrationLethalBodyMassPercent"/> of body mass.</summary>
         double NaturalMortalityDehydrationThreshold = 95.0,
         /// <summary>Hourly risk from terminal thirst. 0.008/h → median death ~3.5 days.</summary>
@@ -496,7 +492,19 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Energy the gut absorbs per hour from what has been eaten, kcal; a mixed meal empties over a few hours. Pick.</summary>
         double EnergyAbsorptionKcalPerHour = 400.0,
         /// <summary>Energy of a portion of food whose catalog entry gives no kcal per 100 g, until it is sourced. Pick.</summary>
-        double UnsourcedPortionKcal = 400.0)
+        double UnsourcedPortionKcal = 400.0,
+        /// <summary>BMI at which starvation is lethal in men (Henry 1990, about 13, from secondary summaries).</summary>
+        double StarvationLethalBmiMale = 13.0,
+        /// <summary>BMI at which starvation is lethal in women (Henry 1990, about 11, from secondary summaries).</summary>
+        double StarvationLethalBmiFemale = 11.0,
+        /// <summary>BMI units above the lethal BMI at which the starvation risk starts to rise. Pick.</summary>
+        double StarvationOnsetBmiMargin = 3.0,
+        /// <summary>Hourly death risk at the lethal BMI; a man fasting from a normal body reaches it after about two months. Pick.</summary>
+        double StarvationMaxRiskPerHour = 0.002,
+        /// <summary>BMI below which a body keeps a hunger floor (the WHO underweight limit, 18.5).</summary>
+        double HungerFloorBmi = 18.5,
+        /// <summary>Hunger score kept at the lethal BMI, rising linearly from zero at <see cref="HungerFloorBmi"/>; below the sleep block and the emergency level. Pick.</summary>
+        double HungerFloorMax = 50.0)
     {
         /// <summary>
         /// This configuration for a body of the given mass; <see cref="BodyMassKg"/> is the reference mass the litre settings were written for. Water amounts that are a share of the body
@@ -673,8 +681,6 @@ namespace GameEngineTools.Characters.Engines.Physiology
             NaturalMortalityImmuneWeight: 4.0e-6,
             NaturalMortalityImmuneSpikeThreshold: 90.0,
             NaturalMortalityImmuneSpikeMultiplier: 8.0,
-            NaturalMortalityStarvationThreshold: 95.0,
-            NaturalMortalityStarvationRisk: 0.0013,
             NaturalMortalityDehydrationThreshold: 95.0,
             NaturalMortalityDehydrationRisk: 0.008,
             NaturalMortalityExhaustionEnergyMax: 5.0,
