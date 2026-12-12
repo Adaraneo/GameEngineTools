@@ -230,9 +230,17 @@ namespace GameEngineTools.Characters.Traits
             var weight = bmi * Math.Pow(heightCm / 100.0, 2);
 
             var bodyFat = Math.Clamp(
-                BodyFatFor(bmi, biology) * 0.45 + (8.0 + trait.Body.SoftTissue.Adiposity * 37.0) * 0.55,
+                BodyFatFor(bmi, aging?.AgeYears ?? physio.Aging?.AgeYears ?? 30.0, biology) * 0.45 + (8.0 + trait.Body.SoftTissue.Adiposity * 37.0) * 0.55,
                 8,
                 45);
+
+            // Once the energy stores exist they are the body: weight, BMI and fat share follow them (a starved body looks starved).
+            if (physio.EnergyReserve is { } reserve && heightCm > 0.0)
+            {
+                weight = EnergyMath.WeightKg(reserve);
+                bmi = EnergyMath.Bmi(reserve, heightCm);
+                bodyFat = 100.0 * reserve.FatKg / weight;
+            }
 
             // Skin appearance (very roughly): glands + inflammation ↔ ImmuneLoad, hormonal effects from the cycle via SymptomBloat.
             var oil = Math.Clamp(18 + physio.ImmuneLoad * 0.55 + (1.0 - trait.Surface.SkinThickness) * 12.0, 0, 100);
@@ -297,12 +305,13 @@ namespace GameEngineTools.Characters.Traits
             return mid + robustnessShift + adiposityShift;
         }
 
-        private static double BodyFatFor(double bmi, SexBiology biology)
+        private static double BodyFatFor(double bmi, double ageYears, SexBiology biology)
         {
-            // Deurenberg's BF% estimate ~ BMI + 0.23*age - 5.4 - 10.8*sex (sex=1 male) – we lack age, so we use a baseline.
-            var sexAdj = (biology == SexBiology.Male) ? -10.8 : 0.0;
-            var baseEst = bmi - 5.4 + sexAdj; // zjednodušení bez věku
-            return baseEst;
+            // Deurenberg, Weststrate & Seidell 1991 (Br J Nutr 65:105-14, doi 10.1079/bjn19910073): adults and children (15 and younger) have separate formulas; sex = 1 for males.
+            var male = biology == SexBiology.Male ? 1.0 : 0.0;
+            return ageYears <= 15.0
+                ? 1.51 * bmi - 0.70 * ageYears - 3.6 * male + 1.4
+                : 1.20 * bmi + 0.23 * ageYears - 10.8 * male - 5.4;
         }
 
         private static double Round1(double v) => Math.Round(v, 1);

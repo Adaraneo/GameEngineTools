@@ -145,6 +145,33 @@ namespace EngineTests
         #region Sex overlap
 
         [TestMethod]
+        public void Projector_WithEnergyStores_ReportsTheStoresAsTheBody()
+        {
+            var appearance = _generator.Generate(SexBiology.Male, 777, StadiumType.Adult);
+            var starved = new PhysiologyState(70, 0, 25, 20, 5, 10, 0, null) with { EnergyReserve = new EnergyReserveState(3.0, 15.0, 8.0) };
+            var fed = starved with { EnergyReserve = new EnergyReserveState(20.0, 55.0, 20.0) };
+
+            var thin = TraitsProjector.Compute(appearance, starved, SexBiology.Male);
+            var heavy = TraitsProjector.Compute(appearance, fed, SexBiology.Male);
+
+            Assert.AreEqual(18.0, thin.WeightKg, 0.1, "Weight is the sum of the stores, not the genetic proxy.");
+            Assert.AreEqual(3.0 / 18.0 * 100.0, thin.BodyFatPct, 0.1);
+            Assert.IsTrue(thin.Bmi < 12.0 && heavy.Bmi > thin.Bmi * 2.0, $"BMI follows the stores (thin {thin.Bmi}, fed {heavy.Bmi}).");
+        }
+
+        [TestMethod]
+        public void Projector_WithoutEnergyStores_UsesAgeInTheDeurenbergFatEstimate()
+        {
+            var appearance = _generator.Generate(SexBiology.Female, 888, StadiumType.Adult);
+            var physio = new PhysiologyState(70, 0, 25, 20, 5, 10, 0, null);
+
+            var young = TraitsProjector.Compute(appearance, physio, SexBiology.Female, new PhysicalAgingState(AgeYears: 25));
+            var old = TraitsProjector.Compute(appearance, physio, SexBiology.Female, new PhysicalAgingState(AgeYears: 65));
+
+            Assert.IsTrue(old.BodyFatPct > young.BodyFatPct, "At the same BMI an older body carries more fat (Deurenberg 1991).");
+        }
+
+        [TestMethod]
         public void Generate_MaleFemalePopulationsHaveShoulderBreadthOverlap()
         {
             var femaleShoulders = new List<double>();
