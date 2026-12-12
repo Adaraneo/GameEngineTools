@@ -44,6 +44,17 @@ namespace WorldMonitor
             }
 
             sb.AppendLine();
+            sb.AppendLine("## Body per world day (energy stores; intake is the kcal of committed meals, FoodConsumed events)");
+            sb.AppendLine("| day | mean weight kg | lowest BMI | BMI under 18.5 % | gut kcal mean | kcal eaten per character | meals with kcal | meals without kcal |");
+            sb.AppendLine("|---:|---:|---:|---:|---:|---:|---:|---:|");
+            foreach (var (day, counters) in c.Days)
+            {
+                if (counters.BodyReadings == 0) continue;
+                var people = Math.Max(1, c.CharactersSeen);
+                sb.AppendLine($"| {day} | {counters.WeightSum / counters.BodyReadings:F1} | {counters.MinBmi:F1} | {100.0 * counters.UnderweightReadings / counters.BodyReadings:F1} | {counters.GutSum / counters.BodyReadings:F0} | {counters.KcalEaten / people:F0} | {counters.KcalMeals} | {counters.KcalUnknown} |");
+            }
+
+            sb.AppendLine();
             sb.AppendLine("Trade and production actions committed: " + string.Join(", ", new[] { "Produce", "Process", "Sell", "Buy", "Barter", "Build", "EatStored" }.Select(a => $"{a} {c.Actions.GetValueOrDefault(a)}"))
                 + $"; events Sold {c.Events.GetValueOrDefault("Sold")}, Bartered {c.Events.GetValueOrDefault("Bartered")}, SiteBuilt {c.Events.GetValueOrDefault("SiteBuilt")}.");
             if (c.FarmSamples.Count > 0)

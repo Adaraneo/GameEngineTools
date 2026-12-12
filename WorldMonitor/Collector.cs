@@ -8,6 +8,7 @@ namespace WorldMonitor
     using GameEngineTools.Characters.Engines.Behavior;
     using GameEngineTools.Characters.Engines.Bereavement;
     using GameEngineTools.Characters.Engines.Interactions;
+    using GameEngineTools.Characters.Engines.Objects;
     using GameEngineTools.Characters.Engines.Physiology;
     using GameEngineTools.Characters.Engines.SelfConcept;
     using GameEngineTools.Characters.Traits;
@@ -46,6 +47,7 @@ namespace WorldMonitor
         public List<string> History { get; } = new();
         public string LastHistoryKey = "";
         public string LastBody = "";
+        public double StartWeightKg;
         public List<(int Day, double Stress)> Stress { get; } = new();
     }
 
@@ -64,7 +66,8 @@ namespace WorldMonitor
     public sealed class DayCounters
     {
         public long Total, Private, AtHome, Asleep, AsleepPrivate, Awake, AwakeWithCompany, HungryReadings, ThirstyReadings, Meals, Drinks, Ploughed, Sowed, Reaped, Threshed, Asked, WalkedToTool, WalkedToStorage, WalkedToOwner, WalkedToSupply;
-        public double HungerSum, ThirstSum;
+        public double HungerSum, ThirstSum, WeightSum, GutSum, KcalEaten, MinBmi = double.MaxValue;
+        public long BodyReadings, UnderweightReadings, KcalMeals, KcalUnknown;
     }
 
     /// <summary>Gathers the measurements of a run; <see cref="Record"/> is called once per scene tick.</summary>
@@ -211,7 +214,26 @@ namespace WorldMonitor
                 var surface = c.Snapshot.InteractionSurface;
                 var location = surface.Location ?? "?";
                 person.LastLocation = location;
-                person.LastBody = $"allostatic {ph.AllostaticLoad:F0}, immune {ph.ImmuneLoad:F0}, energy {ph.Energy:F0}, sleep debt {ph.SleepDebtHours:F1} h";
+                var stores = ph.EnergyReserve;
+                var weight = stores is null ? 0.0 : stores.FatKg + stores.LeanKg;
+                if (person.StartWeightKg <= 0.0)
+                {
+                    person.StartWeightKg = weight;
+                }
+
+                var heightM = c.PhysicalAppearance.Body.Proportions.HeightCm / 100.0;
+                if (stores is not null && heightM > 0.0 && Days.TryGetValue((int)WorldDays, out var bodyDay))
+                {
+                    var bmi = weight / (heightM * heightM);
+                    bodyDay.WeightSum += weight;
+                    bodyDay.GutSum += ph.GutKcal;
+                    bodyDay.MinBmi = Math.Min(bodyDay.MinBmi, bmi);
+                    bodyDay.BodyReadings++;
+                    if (bmi < 18.5) bodyDay.UnderweightReadings++;
+                }
+
+                var body = stores is null ? "" : $", weight {weight:F1} kg (start {person.StartWeightKg:F1}, fat {stores.FatKg:F1}, lean {stores.LeanKg:F1}, BMI {(heightM > 0.0 ? weight / (heightM * heightM) : 0.0):F1}), gut {ph.GutKcal:F0} kcal";
+                person.LastBody = $"allostatic {ph.AllostaticLoad:F0}, immune {ph.ImmuneLoad:F0}, energy {ph.Energy:F0}, sleep debt {ph.SleepDebtHours:F1} h{body}";
                 var historyKey = $"{location}|{c.Snapshot.Behavior.CurrentPlan?.Name ?? "(none)"}|{c.Snapshot.Behavior.ActiveSleep is not null}";
                 if (historyKey != person.LastHistoryKey)
                 {
@@ -309,6 +331,21 @@ namespace WorldMonitor
 
                 switch (e)
                 {
+                    case FoodConsumed fc:
+                        if (Days.TryGetValue((int)WorldDays, out var eatenDay))
+                        {
+                            if (fc.Kcal is { } kcal)
+                            {
+                                eatenDay.KcalEaten += kcal;
+                                eatenDay.KcalMeals++;
+                            }
+                            else
+                            {
+                                eatenDay.KcalUnknown++;
+                            }
+                        }
+
+                        break;
                     case ActionCommitted ac:
                         Actions[ac.ActionName] = Actions.GetValueOrDefault(ac.ActionName) + 1;
                         if (Days.TryGetValue((int)WorldDays, out var today))
