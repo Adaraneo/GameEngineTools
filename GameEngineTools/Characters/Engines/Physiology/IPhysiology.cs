@@ -474,7 +474,27 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Body-mass loss in percent at which thirst begins and a person starts to drink: about 2 percent, the osmotic threshold of a roughly 2 percent rise in plasma osmolality (about 6 mmol/kg), from reviews (secondary). At 70 kg and 0.035 L per point it is thirst 40, which <c>BehaviorConfig.DrinkStartThirst</c> equals (a test keeps them equal).</summary>
         double ThirstOnsetBodyMassPercent = 2.0,
         /// <summary>Litres per hour the stomach passes on to the body (and so into the blood): gastric emptying of water reaches about 15-20 mL/min, about 1 L/h (Gatorade Sports Science Institute review of gastric emptying, secondary). What is drunk relieves thirst at once but lowers the deficit only as fast as this.</summary>
-        double WaterGastricEmptyingLitresPerHour = 1.0)
+        double WaterGastricEmptyingLitresPerHour = 1.0,
+        /// <summary>Energy density of body fat in kcal/kg: 39.5 MJ/kg (Hall 2008, Int J Obes 32:573, doi:10.1038/sj.ijo.0803720).</summary>
+        double FatEnergyKcalPerKg = 9441.0,
+        /// <summary>Energy density of a fat-free mass change in kcal/kg: 7.6 MJ/kg (Hall 2008), not that of lean tissue as a whole.</summary>
+        double LeanChangeEnergyKcalPerKg = 1816.0,
+        /// <summary>Forbes constant in kg: fat-free mass changes by this over fat mass for each unit of fat lost (FFM = 10.4 ln FM + 14.2, fitted in women of similar stature; Hall 2007, Br J Nutr 97:1059). Used for both sexes, a pick.</summary>
+        double ForbesConstantKg = 10.4,
+        /// <summary>Fat mass in kg below which fat is no longer burned and a deficit comes from fat-free mass alone. Pick.</summary>
+        double MinFatKg = 1.0,
+        /// <summary>Fat-free mass in kg below which the model no longer lets it fall. Pick.</summary>
+        double MinLeanKg = 10.0,
+        /// <summary>Energy cost of sleep in MET (resting rate = 1); a little under rest. Pick.</summary>
+        double SleepEnergyFactor = 0.95,
+        /// <summary>Largest fall of the basal rate beyond what the lost mass explains, reached when all fat is gone: direction after Dulloo and Jacquet 1998 (Am J Clin Nutr 68:599), magnitude a pick.</summary>
+        double StarvationBmrAdaptationMax = 0.15,
+        /// <summary>Height in cm used when the context does not give one. Pick.</summary>
+        double ReferenceHeightCm = 170.0,
+        /// <summary>Body-fat fraction used when the context does not give one. Pick.</summary>
+        double ReferenceBodyFatFraction = 0.20,
+        /// <summary>Energy taken in per hour of eating, kcal; a bridge until intake follows the item eaten (phase 2 of docs/plans/energy-reserve.md). Pick.</summary>
+        double EatingKcalPerHour = 1200.0)
     {
         /// <summary>
         /// This configuration for a body of the given mass; <see cref="BodyMassKg"/> is the reference mass the litre settings were written for. Water amounts that are a share of the body
@@ -815,7 +835,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Body water deficit in litres; Thirst is its view (deficit / litres per point, capped at 100). When it does not match the Thirst score (someone else changed the score) the score wins.</summary>
         double WaterDeficitL = 0.0,
         /// <summary>Water drunk that has not yet left the stomach, in litres. The thirst score is the deficit less this (the mouth and stomach relieve thirst at once); the deficit itself falls only as the stomach empties.</summary>
-        double GutWaterL = 0.0);
+        double GutWaterL = 0.0,
+        /// <summary>Fat and fat-free mass in kg; <c>null</c> until the first tick, when it is set from the character's body (see <see cref="EnergyMath"/>).</summary>
+        EnergyReserveState? EnergyReserve = null);
 
     /// <summary>
     /// The physiology engine — first stage of the per-character tick pipeline. Advances

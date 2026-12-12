@@ -334,10 +334,13 @@ namespace GameEngineTools.Characters.Engines.Physiology
             var waterDeficit = WaterMath.Deficit(s, BodyConfig);
             var drift = ComputeDrift(action, h, BodyConfig, nutProfile?.HydrationGain, immuneDecayFactor, airC, waterDeficit);
             var drunkPoints = 0.0;
+            var eatHours = 0.0;
             if (action is Eat or EatStored or Drink && ctx.Snapshot.Behavior.CurrentPlan is { } consuming)
             {
                 // Only the part of the step the action really lasts counts as eating or drinking; the rest of the step is an ordinary one.
                 var actionH = ActionHours(consuming, now, dt, h);
+                if (action is Eat or EatStored)
+                    eatHours = actionH;
                 var rest = ComputeDrift(null, h - actionH, BodyConfig, null, immuneDecayFactor, airC, waterDeficit);
                 var part = ComputeDrift(action, actionH, BodyConfig, nutProfile?.HydrationGain, immuneDecayFactor, airC, waterDeficit);
                 drift = new PhysiologyDrift(part.Energy + rest.Energy, part.Hunger + rest.Hunger, part.Thirst + rest.Thirst, part.Pain + rest.Pain, part.Immune + rest.Immune);
@@ -378,7 +381,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 Pain = Clamp01p(s.Pain + drift.Pain),
                 ImmuneLoad = Clamp01p(s.ImmuneLoad + drift.Immune),
                 BodyTempDelta = Math.Clamp(Approach(s.BodyTempDelta, targetBodyTemp, 0.1 * h), -1.0, 3.5),
-                HeatLoad = heatLoad
+                HeatLoad = heatLoad,
+                EnergyReserve = AdvanceEnergyReserve(s.EnergyReserve, s, ctx, action, h, eatHours)
             };
 
             // Nutrition drift — Calories/Protein decline and are replenished by eating;
@@ -797,6 +801,24 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 InjuryAccumulatorHours = _injuryAccHours,
                 PostpartumAccumulatorHours = _postpartumAccHours,
             };
+        }
+
+        /// <summary>
+        /// Moves the fat and fat-free stores by this tick's energy balance (intake while eating, expenditure by the action), setting them from the body on the first tick.
+        /// </summary>
+        private EnergyReserveState AdvanceEnergyReserve(EnergyReserveState? reserve, PhysiologyState s, IHumanContext ctx, string? action, double h, double eatHours)
+        {
+            var cfg = BodyConfig;
+            reserve ??= EnergyMath.Initial(
+                ctx.BodyMassKg > 0.0 ? ctx.BodyMassKg : cfg.BodyMassKg,
+                ctx.BodyFatFraction > 0.0 ? ctx.BodyFatFraction : cfg.ReferenceBodyFatFraction,
+                cfg);
+
+            var heightCm = ctx.HeightCm > 0.0 ? ctx.HeightCm : cfg.ReferenceHeightCm;
+            var ageYears = s.Aging?.AgeYears ?? 30.0;
+            var spent = EnergyMath.ExpenditureKcal(reserve, action, h, heightCm, ageYears, _biology == SexBiology.Female, cfg);
+            var eaten = cfg.EatingKcalPerHour * eatHours;
+            return EnergyMath.Apply(reserve, eaten - spent, cfg);
         }
 
         /// <summary>

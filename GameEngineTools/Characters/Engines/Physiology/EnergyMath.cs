@@ -1,0 +1,102 @@
+// EnergyMath.cs
+// Copyright (c) 50PSoftware
+
+namespace GameEngineTools.Characters.Engines.Physiology
+{
+    using System;
+    using static GameEngineTools.Characters.Engines.ActionNames;
+
+    /// <summary>
+    /// Pure energy balance of the body: basal rate, expenditure by activity, and how a surplus or deficit changes fat and fat-free mass.
+    /// Design, sources and picks: docs/plans/energy-reserve.md; every coefficient not cited there is a pick, see <see cref="PhysiologyConfig"/>.
+    /// </summary>
+    internal static class EnergyMath
+    {
+        // Mifflin et al. 1990 (Am J Clin Nutr 51:241, PMID 2305711): REE = 10 weight + 6.25 height - 5 age + 5 (men) or - 161 (women).
+        private const double MifflinWeight = 10.0;
+        private const double MifflinHeight = 6.25;
+        private const double MifflinAge = 5.0;
+        private const double MifflinMale = 5.0;
+        private const double MifflinFemale = -161.0;
+
+        // Floor so a very light or old body never gets a non-positive rate.
+        private const double MinBasalKcalPerDay = 500.0;
+
+        /// <summary>The body at the start: fat from the given fraction of the weight, the rest fat-free; the fat mass never starts below the configured minimum.</summary>
+        internal static EnergyReserveState Initial(double weightKg, double bodyFatFraction, PhysiologyConfig cfg)
+        {
+            var fat = Math.Max(cfg.MinFatKg, weightKg * Math.Clamp(bodyFatFraction, 0.0, 0.7));
+            var lean = Math.Max(cfg.MinLeanKg, weightKg - fat);
+            return new EnergyReserveState(fat, lean, fat);
+        }
+
+        /// <summary>Total body weight in kg.</summary>
+        internal static double WeightKg(EnergyReserveState r)
+            => r.FatKg + r.LeanKg;
+
+        /// <summary>Resting energy expenditure in kcal per day (Mifflin–St Jeor), before any starvation adaptation.</summary>
+        internal static double BasalKcalPerDay(double weightKg, double heightCm, double ageYears, bool female)
+        {
+            var rate = MifflinWeight * weightKg + MifflinHeight * heightCm - MifflinAge * ageYears + (female ? MifflinFemale : MifflinMale);
+            return Math.Max(MinBasalKcalPerDay, rate);
+        }
+
+        /// <summary>1 for a body whose fat is at its reference, falling to 1 minus the configured maximum as the fat is depleted (direction after Dulloo and Jacquet 1998, magnitude a pick).</summary>
+        internal static double Adaptation(EnergyReserveState r, PhysiologyConfig cfg)
+        {
+            var depletion = r.FatReferenceKg > 0.0 ? Math.Clamp(1.0 - r.FatKg / r.FatReferenceKg, 0.0, 1.0) : 0.0;
+            return 1.0 - cfg.StarvationBmrAdaptationMax * depletion;
+        }
+
+        /// <summary>Energy cost of an action in MET (multiples of the resting rate): the task's MET for field labour, the sleep factor asleep, the waking baseline for everything else.</summary>
+        internal static double MetOf(string? action, PhysiologyConfig cfg) => action switch
+        {
+            Plough => cfg.PloughMet,
+            Sow => cfg.SowMet,
+            Reap => cfg.ReapMet,
+            Thresh => cfg.ThreshMet,
+            Sleep => cfg.SleepEnergyFactor,
+            _ => cfg.AwakeBaselineMet
+        };
+
+        /// <summary>Energy spent in kcal over the given hours doing the action.</summary>
+        internal static double ExpenditureKcal(EnergyReserveState r, string? action, double hours, double heightCm, double ageYears, bool female, PhysiologyConfig cfg)
+        {
+            var basalPerHour = BasalKcalPerDay(WeightKg(r), heightCm, ageYears, female) / 24.0 * Adaptation(r, cfg);
+            return basalPerHour * MetOf(action, cfg) * hours;
+        }
+
+        /// <summary>
+        /// Moves the stores by a net energy (kcal; negative = deficit). Fat and fat-free mass change in the Forbes proportion (Hall 2007, doi:10.1017/S0007114507691946),
+        /// the energy of the change is fat at its density plus the fat-free change at its own (Hall 2008, doi:10.1038/sj.ijo.0803720); at the fat floor the rest of a deficit comes from fat-free mass.
+        /// </summary>
+        internal static EnergyReserveState Apply(EnergyReserveState r, double netKcal, PhysiologyConfig cfg)
+        {
+            if (netKcal == 0.0 || double.IsNaN(netKcal))
+                return r;
+
+            var fat = Math.Max(r.FatKg, cfg.MinFatKg);
+            var lean = r.LeanKg;
+            var ratio = cfg.ForbesConstantKg / fat;
+            var energyPerFatKg = cfg.FatEnergyKcalPerKg + cfg.LeanChangeEnergyKcalPerKg * ratio;
+            var dFat = netKcal / energyPerFatKg;
+            var dLean = dFat * ratio;
+
+            if (fat + dFat < cfg.MinFatKg)
+            {
+                // The fat that is left is spent; the rest of the deficit is covered by fat-free mass alone.
+                var takenFat = cfg.MinFatKg - fat;
+                var takenLean = takenFat * ratio;
+                var covered = takenFat * energyPerFatKg;
+                dFat = takenFat;
+                dLean = takenLean + (netKcal - covered) / cfg.LeanChangeEnergyKcalPerKg;
+            }
+
+            return r with
+            {
+                FatKg = Math.Max(cfg.MinFatKg, fat + dFat),
+                LeanKg = Math.Max(cfg.MinLeanKg, lean + dLean)
+            };
+        }
+    }
+}

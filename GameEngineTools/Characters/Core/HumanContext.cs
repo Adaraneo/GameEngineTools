@@ -40,6 +40,12 @@ namespace GameEngineTools.Characters.Core
         public double BodyMassKg { get; internal set; }
 
         /// <inheritdoc/>
+        public double HeightCm { get; internal set; }
+
+        /// <inheritdoc/>
+        public double BodyFatFraction { get; internal set; }
+
+        /// <inheritdoc/>
         public IEventBus EventBus { get; init; } = default!;
 
         /// <inheritdoc/>

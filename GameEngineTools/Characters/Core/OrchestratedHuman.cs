@@ -648,7 +648,10 @@ namespace GameEngineTools.Characters.Core
         private void RefreshAppearance()
         {
             _projectedAppearance = Generation.AppearanceProjector.Project(_geneticBlueprint, Age);
-            _ctx.BodyMassKg = Traits.AppearanceProjector.Compute(_projectedAppearance, Snapshot.Physiology, Biology, Snapshot.Physiology.Aging).WeightKg;
+            var view = Traits.AppearanceProjector.Compute(_projectedAppearance, Snapshot.Physiology, Biology, Snapshot.Physiology.Aging);
+            _ctx.BodyMassKg = view.WeightKg;
+            _ctx.HeightCm = _projectedAppearance.Body.Proportions.HeightCm;
+            _ctx.BodyFatFraction = view.BodyFatPct / 100.0;
         }
 
         private void DetectLifeStageTransition(WDateTime now, IEventCollector outbox)
