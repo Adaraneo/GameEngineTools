@@ -129,7 +129,6 @@ namespace GameEngineTools.Characters.Engines.Physiology
     /// <param name="EnergyDriftSelfCarePerHour">Energy drift per hour while doing self-care.</param>
     /// <param name="HungerDriftAwakePerHour">Hunger drift per hour while awake.</param>
     /// <param name="HungerDriftSleepPerHour">Hunger drift per hour while asleep (slowed metabolism).</param>
-    /// <param name="HungerEatingGainPerHour">Hunger change per hour while eating (negative = reduces hunger).</param>
     /// <param name="ThirstDriftAwakePerHour">Thirst drift per hour while awake.</param>
     /// <param name="ThirstDriftSleepPerHour">Thirst drift per hour while asleep.</param>
     /// <param name="ThirstDrinkingGainPerHour">Thirst reduction magnitude per hour while drinking.</param>
@@ -363,12 +362,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double NaturalMortalitySarcopeniaWeight = 0.0001,
         double NaturalMortalityMaxRiskPerHour = 0.01,
         // ── Object affordance application ─────────────────────────────────────────
-        /// <summary>
-        /// Maximum hunger reduction applied by a single <c>UseInPlace</c> object interaction
-        /// at full satisfaction (1.0). Scales linearly with <see cref="WorldObjectAffordance.Satisfaction"/>.
-        /// Example: tavern roast (0.80) reduces Hunger by 0.80 × 25 = 20 pts.
-        /// </summary>
-        double AffordanceHungerMaxDelta = 25.0,
+        /// <summary>Energy one hunger point stands for, in kcal: a day of about 2800 kcal over the 120 points hunger rises in a 26-hour day. Pick, derived from the drift rates.</summary>
+        double KcalPerHungerPoint = 23.0,
 
         /// <summary>
         /// Maximum thirst reduction applied by a single <c>UseInPlace</c> object interaction
@@ -384,7 +379,6 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double EnergyDriftSelfCarePerHour = -0.5,
         double HungerDriftAwakePerHour = 6.0,
         double HungerDriftSleepPerHour = 2.0,   // slowed metabolism during sleep
-        double HungerEatingGainPerHour = -65.0, // negative: eating reduces hunger
         double ThirstDriftAwakePerHour = 5.0, // 5/h: about 7-8 drinks a day at 50/h per 15-minute drink (own estimate from ~2 L/day fluid intake)
         double ThirstDriftSleepPerHour = 2.0,
         double ThirstDrinkingGainPerHour = 50.0, // magnitude; negated in ComputeDrift
@@ -691,7 +685,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
             NaturalMortalitySarcopeniaWeight: 0.0001,
             NaturalMortalityMaxRiskPerHour: 0.01,
             // ── Object affordance ─────────────────────────────────────────────────────
-            AffordanceHungerMaxDelta: 25.0,
+            KcalPerHungerPoint: 23.0,
             AffordanceThirstMaxDelta: 20.0
         )
         { }

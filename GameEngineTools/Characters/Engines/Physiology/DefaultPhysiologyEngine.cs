@@ -239,11 +239,10 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 _ => config.EnergyDriftAwakePerHour * h * exertion
             };
 
-            // Hunger: rises while awake, slower during sleep, drops while eating.
-            // EatStored (pantry/held food, food-economy Tier 1) reduces hunger identically to Eat.
+            // Hunger: rises while awake, slower during sleep; eating relieves it by the energy of what was eaten (FoodConsumed), not by time.
             var hunger = action switch
             {
-                Eat or EatStored => config.HungerEatingGainPerHour * h,
+                Eat or EatStored => 0.0,
                 Sleep => config.HungerDriftSleepPerHour * h,
                 _ => config.HungerDriftAwakePerHour * h * exertion
             };
@@ -1020,7 +1019,11 @@ namespace GameEngineTools.Characters.Engines.Physiology
 
                 // Food eaten goes into the gut and is absorbed over the following hours.
                 case Objects.FoodConsumed fc when fc.Actor == ctx.Id:
-                    s = s with { GutKcal = s.GutKcal + (fc.Kcal ?? BodyConfig.UnsourcedPortionKcal) };
+                {
+                    var eaten = fc.Kcal ?? BodyConfig.UnsourcedPortionKcal;
+                    s = s with { GutKcal = s.GutKcal + eaten, Hunger = Clamp01p(s.Hunger - eaten / BodyConfig.KcalPerHungerPoint) };
+                }
+
                     break;
             }
 
@@ -1645,11 +1648,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
         private PhysiologyState ApplyObjectAffordance(PhysiologyState s, Objects.ObjectAffordanceApplied oaa)
             => oaa.AffordanceType switch
             {
-                // satisfaction=0.80 (roast) → Hunger -= 20; satisfaction=0.25 (apple) → Hunger -= 6.25
-                AffordanceType.Hunger => s with
-                {
-                    Hunger = Clamp01p(s.Hunger - oaa.Satisfaction * BodyConfig.AffordanceHungerMaxDelta)
-                },
+                // Hunger is relieved by the energy eaten (FoodConsumed), not by the affordance.
+                AffordanceType.Hunger => s,
 
                 AffordanceType.Thirst => s with
                 {

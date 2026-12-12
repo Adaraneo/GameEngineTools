@@ -245,7 +245,7 @@ namespace GameEngineTools.Characters.Engines.Behavior
     double DrinkMaxMinutes = 60.0,
     /// <summary>Hunger at which a meal ends. Pick.</summary>
     double EatTargetHunger = 20.0,
-    /// <summary>Hunger points per hour a meal removes; equal to the magnitude of <c>PhysiologyConfig.HungerEatingGainPerHour</c> (a test keeps them equal). Pick: a meal at hunger 40 ends in about 18 min, as the 11-20 min of self-reported lunches (YouGov US 2025, n=1106); timed lunches are eaten at 35-49 g/min (Woodward et al., PMC7146333).</summary>
+    /// <summary>Hunger points per hour a meal removes, used only to plan how long a meal takes (the relief itself is the energy eaten over <c>PhysiologyConfig.KcalPerHungerPoint</c>). Pick: a meal at hunger 40 ends in about 18 min, as the 11-20 min of self-reported lunches (YouGov US 2025, n=1106); timed lunches are eaten at 35-49 g/min (Woodward et al., PMC7146333).</summary>
     double EatRatePerHour = 65.0,
     /// <summary>Shortest meal in minutes. Pick.</summary>
     double EatMinMinutes = 5.0,

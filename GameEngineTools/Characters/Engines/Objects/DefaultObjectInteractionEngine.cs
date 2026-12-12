@@ -193,8 +193,7 @@ namespace GameEngineTools.Characters.Engines.Objects
                     else if (wasConsumed)
                         _objectProvider.ConsumeObject(data.LocationId, data.ObjectId, committed.OccurredAt);
                     outbox.Add(new ObjectUsed(committed.OccurredAt, ctx.Id, data.ObjectId, data.LocationId, wasConsumed));
-                    if (wasConsumed)
-                        EmitFoodConsumed(obj, 1.0, committed.OccurredAt, ctx, outbox);
+                    EmitFoodConsumed(obj, 1.0, committed.OccurredAt, ctx, outbox);
 
                     // Log object usage with affordance summary (EventId 1500)
                     var relevantAffordances = obj.Affordances
@@ -296,8 +295,7 @@ namespace GameEngineTools.Characters.Engines.Objects
                 _objectProvider.ConsumeObject(locationId, obj.Id, committed.OccurredAt);
 
             outbox.Add(new ObjectUsed(committed.OccurredAt, ctx.Id, obj.Id, locationId, wasConsumed));
-            if (wasConsumed)
-                EmitFoodConsumed(obj, 1.0, committed.OccurredAt, ctx, outbox);
+            EmitFoodConsumed(obj, 1.0, committed.OccurredAt, ctx, outbox);
 
             // Log EventId 1500 with affordance summary.
             var relevantAffordances = obj.Affordances

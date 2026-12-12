@@ -70,7 +70,6 @@ EngineTests|Characters:Physiology|FertilityDeclinePerYear
 EngineTests|Characters:Physiology|FertilityDeclineStartAge
 EngineTests|Characters:Physiology|HungerDriftAwakePerHour
 EngineTests|Characters:Physiology|HungerDriftSleepPerHour
-EngineTests|Characters:Physiology|HungerEatingGainPerHour
 EngineTests|Characters:Physiology|ImmuneDriftAwakePerHour
 EngineTests|Characters:Physiology|ImmuneDriftSelfCarePerHour
 EngineTests|Characters:Physiology|LactationConceptionMultiplier
@@ -268,7 +267,6 @@ GameSandbox|Characters:Physiology|FertilityDeclinePerYear
 GameSandbox|Characters:Physiology|FertilityDeclineStartAge
 GameSandbox|Characters:Physiology|HungerDriftAwakePerHour
 GameSandbox|Characters:Physiology|HungerDriftSleepPerHour
-GameSandbox|Characters:Physiology|HungerEatingGainPerHour
 GameSandbox|Characters:Physiology|ImmuneDriftAwakePerHour
 GameSandbox|Characters:Physiology|ImmuneDriftSelfCarePerHour
 GameSandbox|Characters:Physiology|LactationConceptionMultiplier
@@ -463,7 +461,6 @@ WorldObserver|Characters:Physiology|FertilityDeclinePerYear
 WorldObserver|Characters:Physiology|FertilityDeclineStartAge
 WorldObserver|Characters:Physiology|HungerDriftAwakePerHour
 WorldObserver|Characters:Physiology|HungerDriftSleepPerHour
-WorldObserver|Characters:Physiology|HungerEatingGainPerHour
 WorldObserver|Characters:Physiology|ImmuneDriftAwakePerHour
 WorldObserver|Characters:Physiology|ImmuneDriftSelfCarePerHour
 WorldObserver|Characters:Physiology|LactationConceptionMultiplier

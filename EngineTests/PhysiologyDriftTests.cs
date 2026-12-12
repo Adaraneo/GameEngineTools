@@ -72,7 +72,7 @@ namespace EngineTests
         {
             var d = DefaultPhysiologyEngine.ComputeDrift(Eat, 1.0, Cfg, null, 1.0);
 
-            Assert.AreEqual(Cfg.HungerEatingGainPerHour, d.Hunger, Tol, "Eating must reduce hunger.");
+            Assert.AreEqual(0.0, d.Hunger, Tol, "The eating hour itself does not move hunger; the energy eaten does (FoodConsumed).");
             Assert.AreEqual(Cfg.ThirstDriftAwakePerHour, d.Thirst, Tol, "BUG-1: eating must NOT also consume thirst.");
             Assert.AreEqual(-2.0, d.Energy, Tol, "Eating is an awake action — energy still depletes.");
         }

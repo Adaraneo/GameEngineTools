@@ -183,6 +183,28 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void Handle_FoodConsumed_RelievesHungerByTheEnergyEaten()
+        {
+            var engine = BuildEngine();
+            var ctx = BuildContext(null, 70.0, 175.0, 0.20);
+            engine.RestoreState(engine.State with { Hunger = 80.0 });
+
+            engine.Handle(new FoodConsumed(new WDateTime(0), ctx.Id, "bread_1", 460.0), ctx, new EventCollector());
+
+            Assert.AreEqual(80.0 - 460.0 / Cfg.KcalPerHungerPoint, engine.State.Hunger, 1e-9);
+        }
+
+        [TestMethod]
+        public void KcalPerHungerPoint_MatchesADayOfHungerRiseAgainstADayOfEnergy()
+        {
+            var awakeHours = 17.0;
+            var sleepHours = 9.0;
+            var pointsPerDay = Cfg.HungerDriftAwakePerHour * awakeHours + Cfg.HungerDriftSleepPerHour * sleepHours;
+
+            Assert.AreEqual(2800.0, pointsPerDay * Cfg.KcalPerHungerPoint, 300.0, "A day of hunger rise is worth about a day of energy for a working adult (pick).");
+        }
+
+        [TestMethod]
         public void Handle_FoodConsumed_WithoutAnEnergyValue_UsesTheUnsourcedPortion()
         {
             var engine = BuildEngine();
