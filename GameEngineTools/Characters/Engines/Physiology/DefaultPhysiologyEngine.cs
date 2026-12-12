@@ -334,13 +334,10 @@ namespace GameEngineTools.Characters.Engines.Physiology
             var waterDeficit = WaterMath.Deficit(s, BodyConfig);
             var drift = ComputeDrift(action, h, BodyConfig, nutProfile?.HydrationGain, immuneDecayFactor, airC, waterDeficit);
             var drunkPoints = 0.0;
-            var eatHours = 0.0;
             if (action is Eat or EatStored or Drink && ctx.Snapshot.Behavior.CurrentPlan is { } consuming)
             {
                 // Only the part of the step the action really lasts counts as eating or drinking; the rest of the step is an ordinary one.
                 var actionH = ActionHours(consuming, now, dt, h);
-                if (action is Eat or EatStored)
-                    eatHours = actionH;
                 var rest = ComputeDrift(null, h - actionH, BodyConfig, null, immuneDecayFactor, airC, waterDeficit);
                 var part = ComputeDrift(action, actionH, BodyConfig, nutProfile?.HydrationGain, immuneDecayFactor, airC, waterDeficit);
                 drift = new PhysiologyDrift(part.Energy + rest.Energy, part.Hunger + rest.Hunger, part.Thirst + rest.Thirst, part.Pain + rest.Pain, part.Immune + rest.Immune);
@@ -381,9 +378,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 Pain = Clamp01p(s.Pain + drift.Pain),
                 ImmuneLoad = Clamp01p(s.ImmuneLoad + drift.Immune),
                 BodyTempDelta = Math.Clamp(Approach(s.BodyTempDelta, targetBodyTemp, 0.1 * h), -1.0, 3.5),
-                HeatLoad = heatLoad,
-                EnergyReserve = AdvanceEnergyReserve(s.EnergyReserve, s, ctx, action, h, eatHours)
+                HeatLoad = heatLoad
             };
+            s = AdvanceEnergyReserve(s, ctx, action, h);
 
             // Nutrition drift — Calories/Protein decline and are replenished by eating;
             // Iron is restored by eating iron-rich food and decays passively; VitaminD declines slowly
@@ -804,12 +801,12 @@ namespace GameEngineTools.Characters.Engines.Physiology
         }
 
         /// <summary>
-        /// Moves the fat and fat-free stores by this tick's energy balance (intake while eating, expenditure by the action), setting them from the body on the first tick.
+        /// Moves the fat and fat-free stores by this tick's energy balance (what the gut absorbs against what the action spends), setting them from the body on the first tick.
         /// </summary>
-        private EnergyReserveState AdvanceEnergyReserve(EnergyReserveState? reserve, PhysiologyState s, IHumanContext ctx, string? action, double h, double eatHours)
+        private PhysiologyState AdvanceEnergyReserve(PhysiologyState s, IHumanContext ctx, string? action, double h)
         {
             var cfg = BodyConfig;
-            reserve ??= EnergyMath.Initial(
+            var reserve = s.EnergyReserve ?? EnergyMath.Initial(
                 ctx.BodyMassKg > 0.0 ? ctx.BodyMassKg : cfg.BodyMassKg,
                 ctx.BodyFatFraction > 0.0 ? ctx.BodyFatFraction : cfg.ReferenceBodyFatFraction,
                 cfg);
@@ -817,8 +814,12 @@ namespace GameEngineTools.Characters.Engines.Physiology
             var heightCm = ctx.HeightCm > 0.0 ? ctx.HeightCm : cfg.ReferenceHeightCm;
             var ageYears = s.Aging?.AgeYears ?? 30.0;
             var spent = EnergyMath.ExpenditureKcal(reserve, action, h, heightCm, ageYears, _biology == SexBiology.Female, cfg);
-            var eaten = cfg.EatingKcalPerHour * eatHours;
-            return EnergyMath.Apply(reserve, eaten - spent, cfg);
+            var absorbed = Math.Min(Math.Max(0.0, s.GutKcal), Math.Max(0.0, cfg.EnergyAbsorptionKcalPerHour) * h);
+            return s with
+            {
+                EnergyReserve = EnergyMath.Apply(reserve, absorbed - spent, cfg),
+                GutKcal = s.GutKcal - absorbed
+            };
         }
 
         /// <summary>
@@ -1010,6 +1011,11 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 // the object's satisfaction value — roast beef (0.80) beats an apple (0.25).
                 case Objects.ObjectAffordanceApplied oaa when oaa.Actor == ctx.Id:
                     s = ApplyObjectAffordance(s, oaa);
+                    break;
+
+                // Food eaten goes into the gut and is absorbed over the following hours.
+                case Objects.FoodConsumed fc when fc.Actor == ctx.Id:
+                    s = s with { GutKcal = s.GutKcal + (fc.Kcal ?? BodyConfig.UnsourcedPortionKcal) };
                     break;
             }
 

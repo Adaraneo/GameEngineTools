@@ -33,7 +33,8 @@ namespace GameEngineTools.World.Data
         double? VitaminDGain,
         double? HydrationGain,
         double? HemeIronFraction,
-        double? VitaminCMilligrams);
+        double? VitaminCMilligrams,
+        double? KcalPer100g = null);
 
     /// <summary>
     /// Loads the <see cref="FoodTemplate"/> catalog from a semicolon-delimited CSV — three-tier
@@ -51,7 +52,7 @@ namespace GameEngineTools.World.Data
     public static class NutritionCatalogLoader
     {
         private const string EmbeddedResourceName = "GameEngineTools.World.Data.Nutrition.csv";
-        private const int ExpectedColumnCount = 15;
+        private const int ExpectedColumnCount = 16;
 
         /// <summary>
         /// Loads the catalog using the three-tier resolution described on the type.
@@ -124,7 +125,8 @@ namespace GameEngineTools.World.Data
                     VitaminDGain: ParseNullableDouble(cols[11]),
                     HydrationGain: ParseNullableDouble(cols[12]),
                     HemeIronFraction: ParseNullableDouble(cols[13]),
-                    VitaminCMilligrams: ParseNullableDouble(cols[14])));
+                    VitaminCMilligrams: ParseNullableDouble(cols[14]),
+                    KcalPer100g: ParseNullableDouble(cols[15])));
             }
 
             return templates;

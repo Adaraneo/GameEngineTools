@@ -1200,7 +1200,7 @@ namespace GameEngineTools.World.Data
             using (var cmd = CreateCommand(
                 $"""
                 SELECT ObjectId, CalorieGain, ProteinGain, IronGain, VitaminDGain, HydrationGain,
-                       HemeIronFraction, VitaminCMilligrams
+                       HemeIronFraction, VitaminCMilligrams, KcalPer100g
                 FROM NutritionalProfiles
                 WHERE ObjectId IN ({inClause})
                 """,
@@ -1216,7 +1216,8 @@ namespace GameEngineTools.World.Data
                         VitaminDGain: reader.IsDBNull(4) ? null : reader.GetDouble(4),
                         HydrationGain: reader.IsDBNull(5) ? null : reader.GetDouble(5),
                         HemeIronFraction: reader.IsDBNull(6) ? null : reader.GetDouble(6),
-                        VitaminCMilligrams: reader.IsDBNull(7) ? null : reader.GetDouble(7));
+                        VitaminCMilligrams: reader.IsDBNull(7) ? null : reader.GetDouble(7),
+                        KcalPer100g: reader.IsDBNull(8) ? null : reader.GetDouble(8));
                 }
             }
 
@@ -1364,9 +1365,9 @@ namespace GameEngineTools.World.Data
             const string sql = """
                 INSERT OR REPLACE INTO NutritionalProfiles
                     (ObjectId, CalorieGain, ProteinGain, IronGain, VitaminDGain, HydrationGain,
-                     HemeIronFraction, VitaminCMilligrams)
+                     HemeIronFraction, VitaminCMilligrams, KcalPer100g)
                 VALUES
-                    (@id, @cal, @prot, @iron, @vitd, @hydra, @heme, @vitc)
+                    (@id, @cal, @prot, @iron, @vitd, @hydra, @heme, @vitc, @kcal)
                 """;
 
             ExecuteNonQuery(sql,
@@ -1377,7 +1378,8 @@ namespace GameEngineTools.World.Data
                 ("@vitd", (object?)profile.VitaminDGain ?? DBNull.Value),
                 ("@hydra", (object?)profile.HydrationGain ?? DBNull.Value),
                 ("@heme", (object?)profile.HemeIronFraction ?? DBNull.Value),
-                ("@vitc", (object?)profile.VitaminCMilligrams ?? DBNull.Value));
+                ("@vitc", (object?)profile.VitaminCMilligrams ?? DBNull.Value),
+                ("@kcal", (object?)profile.KcalPer100g ?? DBNull.Value));
         }
 
         #endregion Private helpers — write operations

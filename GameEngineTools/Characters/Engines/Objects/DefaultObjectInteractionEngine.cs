@@ -193,6 +193,8 @@ namespace GameEngineTools.Characters.Engines.Objects
                     else if (wasConsumed)
                         _objectProvider.ConsumeObject(data.LocationId, data.ObjectId, committed.OccurredAt);
                     outbox.Add(new ObjectUsed(committed.OccurredAt, ctx.Id, data.ObjectId, data.LocationId, wasConsumed));
+                    if (wasConsumed)
+                        EmitFoodConsumed(obj, 1.0, committed.OccurredAt, ctx, outbox);
 
                     // Log object usage with affordance summary (EventId 1500)
                     var relevantAffordances = obj.Affordances
@@ -294,6 +296,8 @@ namespace GameEngineTools.Characters.Engines.Objects
                 _objectProvider.ConsumeObject(locationId, obj.Id, committed.OccurredAt);
 
             outbox.Add(new ObjectUsed(committed.OccurredAt, ctx.Id, obj.Id, locationId, wasConsumed));
+            if (wasConsumed)
+                EmitFoodConsumed(obj, 1.0, committed.OccurredAt, ctx, outbox);
 
             // Log EventId 1500 with affordance summary.
             var relevantAffordances = obj.Affordances
@@ -313,6 +317,19 @@ namespace GameEngineTools.Characters.Engines.Objects
                         totalSatisfaction,
                         wasConsumed);
             }
+        }
+
+        /// <summary>Tells Physiology how much energy a meal or drink brought, scaled by freshness; water and other things without energy are not reported.</summary>
+        private void EmitFoodConsumed(WorldObject o, double freshness, WDateTime at, IHumanContext ctx, IEventCollector outbox)
+        {
+            if (o.Category is not (WorldObjectCategory.Food or WorldObjectCategory.Drink))
+                return;
+
+            var kcal = FoodEnergy.PortionKcal(o, _catalog, _cropConfig);
+            if (kcal is null && o.Category == WorldObjectCategory.Drink)
+                return;
+
+            outbox.Add(new FoodConsumed(at, ctx.Id, o.Id, kcal * freshness));
         }
 
         /// <summary>
@@ -354,6 +371,7 @@ namespace GameEngineTools.Characters.Engines.Objects
 
             _objectProvider.RemoveObject(freshest.LocationId, freshest.Id);
             outbox.Add(new ObjectUsed(now, ctx.Id, freshest.Id, freshest.LocationId, true));
+            EmitFoodConsumed(freshest, bestFreshness, now, ctx, outbox);
 
             var nutrition = (freshest.NutritionalProfile?.CalorieGain ?? 1.0) * bestFreshness;
             using (_logger.BeginCharacterScope(ctx.Id.Value, nameof(DefaultObjectInteractionEngine)))

@@ -196,10 +196,10 @@ namespace GameEngineTools.World.Data
                     sb.AppendLine(
                         $"INSERT OR IGNORE INTO NutritionalProfiles " +
                         $"(ObjectId, CalorieGain, ProteinGain, IronGain, VitaminDGain, HydrationGain, " +
-                        $"HemeIronFraction, VitaminCMilligrams) VALUES " +
+                        $"HemeIronFraction, VitaminCMilligrams, KcalPer100g) VALUES " +
                         $"({Str(obj.Id)}, {N(np.CalorieGain)}, {N(np.ProteinGain)}, " +
                         $"{N(np.IronGain)}, {N(np.VitaminDGain)}, {N(np.HydrationGain)}, " +
-                        $"{N(np.HemeIronFraction)}, {N(np.VitaminCMilligrams)});");
+                        $"{N(np.HemeIronFraction)}, {N(np.VitaminCMilligrams)}, {N(np.KcalPer100g)});");
                 }
             }
         }

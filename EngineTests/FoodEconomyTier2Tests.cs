@@ -715,6 +715,37 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void EatingFromTheFoodStore_ReportsOneUnitOfGrainAsEnergy()
+        {
+            var provider = new MemProvider();
+            var self = new HumanId(Guid.NewGuid());
+            provider.AddObject(GrainStores.CreateFoodStore(Loc, 2));
+            var engine = MakeObjectEngine(provider);
+            var outbox = new EventCollector();
+
+            engine.Handle(new ActionCommitted(new WDateTime(0), self, Eat, WTimeSpan.FromMinutes(30)), LaborContext(self, 0.0), outbox);
+
+            var eaten = outbox.Drain().OfType<FoodConsumed>().Single();
+            Assert.AreEqual(CropConfig.Default.GramsPerUnit * 3.27, eaten.Kcal!.Value, 1e-6, "One unit of wheat at 327 kcal per 100 g (USDA FDC 168890).");
+        }
+
+        [TestMethod]
+        public void EatingHeldBread_ReportsTheLoafAsEnergy_ScaledByFreshness()
+        {
+            var provider = new MemProvider();
+            var self = new HumanId(Guid.NewGuid());
+            var catalog = EngineTests.Utils.TestWork.Catalog;
+            provider.AddObject(GameEngineTools.World.Work.WorkObjects.CreateItem(catalog, "bread", Loc, new WDateTime(0), self));
+            var engine = MakeObjectEngine(provider);
+            var outbox = new EventCollector();
+
+            engine.Handle(new ActionCommitted(new WDateTime(0), self, EatStored, WTimeSpan.FromMinutes(30)), LaborContext(self, 0.0), outbox);
+
+            var eaten = outbox.Drain().OfType<FoodConsumed>().Single();
+            Assert.AreEqual(756.0, eaten.Kcal!.Value, 1e-6, "A fresh 300 g loaf at 252 kcal per 100 g (USDA FDC 172688).");
+        }
+
+        [TestMethod]
         public void FieldNeed_OffersTheJobTheFieldNeeds_OnlyWithASeasonAndAnEmptyEnoughStomach()
         {
             var engine = new FieldWorkNeedEngine(EngineTests.Utils.TestWork.Catalog);

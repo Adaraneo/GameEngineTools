@@ -76,7 +76,8 @@ namespace GameEngineTools.World.Work
                     t.TryGetProperty("referencePrice", out var price) && price.ValueKind == JsonValueKind.Number ? price.GetDouble() : null,
                     t.TryGetProperty("czech", out var czech) && czech.ValueKind == JsonValueKind.Object
                         ? new CzechNoun(Text(czech, "lemma", ObjectTypesFile), Text(czech, "pattern", ObjectTypesFile), OptionalText(czech, "gender") ?? "Masculine")
-                        : null));
+                        : null,
+                    t.TryGetProperty("kcalPer100g", out var kcal) && kcal.ValueKind == JsonValueKind.Number ? kcal.GetDouble() : null));
             }
 
             var tasks = new List<TaskDefinition>();

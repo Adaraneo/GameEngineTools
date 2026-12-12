@@ -140,7 +140,8 @@ CREATE TABLE IF NOT EXISTS NutritionalProfiles (
     VitaminDGain      REAL DEFAULT NULL,
     HydrationGain     REAL DEFAULT NULL,
     HemeIronFraction  REAL DEFAULT NULL,
-    VitaminCMilligrams REAL DEFAULT NULL
+    VitaminCMilligrams REAL DEFAULT NULL,
+    KcalPer100g       REAL DEFAULT NULL
 );
 
 -- ── Indexes ───────────────────────────────────────────────────────────────────

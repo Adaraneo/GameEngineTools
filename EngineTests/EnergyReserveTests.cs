@@ -7,6 +7,7 @@ namespace EngineTests
     using GameEngineTools.Characters.Engines.Behavior;
     using GameEngineTools.Characters.Engines.Interactions;
     using GameEngineTools.Characters.Engines.Memory;
+    using GameEngineTools.Characters.Engines.Objects;
     using GameEngineTools.Characters.Engines.Physiology;
     using GameEngineTools.Characters.Engines.Psychology;
     using GameEngineTools.Characters.Engines.Relationships;
@@ -165,17 +166,72 @@ namespace EngineTests
         }
 
         [TestMethod]
-        public void Tick_EatingForAnHour_TakesInMoreThanItSpends()
+        public void Handle_FoodConsumed_PutsTheEnergyInTheGut_AndTheTickAbsorbsItAtTheConfiguredRate()
         {
-            var eating = BuildEngine();
-            var idle = BuildEngine();
-            var plan = new PlannedAction(Eat, new WDateTime(0), WTimeSpan.FromHours(1), 50);
+            var fed = BuildEngine();
+            var fasting = BuildEngine();
+            var ctx = BuildContext(null, 70.0, 175.0, 0.20);
 
-            eating.Tick(new WDateTime(0), WTimeSpan.FromHours(1), BuildContext(Eat, 70.0, 175.0, 0.20, plan), new EventCollector());
-            idle.Tick(new WDateTime(0), WTimeSpan.FromHours(1), BuildContext(null, 70.0, 175.0, 0.20), new EventCollector());
+            fed.Handle(new FoodConsumed(new WDateTime(0), ctx.Id, "bread_1", 800.0), ctx, new EventCollector());
+            Assert.AreEqual(800.0, fed.State.GutKcal, 1e-9);
 
-            Assert.IsTrue(EnergyMath.WeightKg(eating.State.EnergyReserve!) > EnergyMath.WeightKg(idle.State.EnergyReserve!),
-                "An hour of eating must leave the body heavier than an hour of nothing.");
+            fed.Tick(new WDateTime(0), WTimeSpan.FromHours(1), ctx, new EventCollector());
+            fasting.Tick(new WDateTime(0), WTimeSpan.FromHours(1), ctx, new EventCollector());
+
+            Assert.AreEqual(800.0 - Cfg.EnergyAbsorptionKcalPerHour, fed.State.GutKcal, 1e-6, "One hour absorbs at most the configured rate.");
+            Assert.IsTrue(EnergyMath.WeightKg(fed.State.EnergyReserve!) > EnergyMath.WeightKg(fasting.State.EnergyReserve!), "The absorbed energy must leave the body heavier than fasting.");
+        }
+
+        [TestMethod]
+        public void Handle_FoodConsumed_WithoutAnEnergyValue_UsesTheUnsourcedPortion()
+        {
+            var engine = BuildEngine();
+            var ctx = BuildContext(null, 70.0, 175.0, 0.20);
+
+            engine.Handle(new FoodConsumed(new WDateTime(0), ctx.Id, "forest_nuts_01", null), ctx, new EventCollector());
+
+            Assert.AreEqual(Cfg.UnsourcedPortionKcal, engine.State.GutKcal, 1e-9);
+        }
+
+        [TestMethod]
+        public void Handle_FoodConsumed_ByAnotherCharacter_IsIgnored()
+        {
+            var engine = BuildEngine();
+            var ctx = BuildContext(null, 70.0, 175.0, 0.20);
+
+            engine.Handle(new FoodConsumed(new WDateTime(0), new HumanId(Guid.NewGuid()), "bread_1", 800.0), ctx, new EventCollector());
+
+            Assert.AreEqual(0.0, engine.State.GutKcal, 1e-9);
+        }
+
+        [TestMethod]
+        public void PortionKcal_IsTheCatalogDensityTimesTheWeightOfTheItem()
+        {
+            var catalog = EngineTests.Utils.TestWork.Catalog;
+            var bread = GameEngineTools.World.Work.WorkObjects.CreateItem(catalog, "bread", "loc", new WDateTime(0), null);
+
+            // Bread, whole-wheat: 252 kcal per 100 g (USDA FDC 172688), a 300 g loaf.
+            Assert.AreEqual(756.0, FoodEnergy.PortionKcal(bread, catalog, GameEngineTools.World.Objects.Crops.CropConfig.Default)!.Value, 1e-6);
+        }
+
+        [TestMethod]
+        public void PortionKcal_OfAFoodStore_IsOneUnitOfGrain()
+        {
+            var catalog = EngineTests.Utils.TestWork.Catalog;
+            var crop = GameEngineTools.World.Objects.Crops.CropConfig.Default;
+            var store = GameEngineTools.World.Objects.Crops.GrainStores.CreateFoodStore("loc", 5);
+
+            // Wheat, hard red winter: 327 kcal per 100 g (USDA FDC 168890).
+            Assert.AreEqual(crop.GramsPerUnit * 3.27, FoodEnergy.PortionKcal(store, catalog, crop)!.Value, 1e-6);
+        }
+
+        [TestMethod]
+        public void PortionKcal_OfAnObjectWithoutAnEnergyValue_IsNull()
+        {
+            var catalog = EngineTests.Utils.TestWork.Catalog;
+            var water = new GameEngineTools.World.Objects.WorldObject { Id = "w", DisplayName = "Water", Category = GameEngineTools.World.Objects.WorldObjectCategory.Drink, LocationId = "loc", WeightGrams = 500 };
+
+            Assert.IsNull(FoodEnergy.PortionKcal(water, catalog, GameEngineTools.World.Objects.Crops.CropConfig.Default));
         }
 
         private static DefaultPhysiologyEngine BuildEngine()

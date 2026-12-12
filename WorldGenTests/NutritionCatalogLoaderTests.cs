@@ -38,8 +38,8 @@ public class NutritionCatalogLoaderTests
     public void Parse_ValidCsv_ReturnsExpectedTemplate()
     {
         const string csv = """
-            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams
-            test_food;Test Food;Forest;Hunger;0.5;100;600;true;20;5;2;;10;;
+            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams;KcalPer100g
+            test_food;Test Food;Forest;Hunger;0.5;100;600;true;20;5;2;;10;;;
             """;
 
         var templates = NutritionCatalogLoader.Parse(csv);
@@ -67,10 +67,10 @@ public class NutritionCatalogLoaderTests
     public void Parse_SkipsCommentAndBlankLines()
     {
         const string csv = """
-            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams
+            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams;KcalPer100g
             # this is a comment
 
-            a;A;Any;Rest;0.25;0;0;false;;;;;;;
+            a;A;Any;Rest;0.25;0;0;false;;;;;;;;
             """;
 
         var templates = NutritionCatalogLoader.Parse(csv);
@@ -82,9 +82,9 @@ public class NutritionCatalogLoaderTests
     public void Parse_DuplicateTemplateId_Throws()
     {
         const string csv = """
-            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams
-            dup;A;Any;Rest;0.25;0;0;false;;;;;;;
-            dup;B;Any;Rest;0.25;0;0;false;;;;;;;
+            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams;KcalPer100g
+            dup;A;Any;Rest;0.25;0;0;false;;;;;;;;
+            dup;B;Any;Rest;0.25;0;0;false;;;;;;;;
             """;
 
         Assert.Throws<FormatException>(() => NutritionCatalogLoader.Parse(csv));
@@ -94,7 +94,7 @@ public class NutritionCatalogLoaderTests
     public void Parse_WrongColumnCount_Throws()
     {
         const string csv = """
-            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams
+            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams;KcalPer100g
             bad;Missing Columns;Any;Rest;0.25
             """;
 
@@ -102,12 +102,37 @@ public class NutritionCatalogLoaderTests
     }
 
     [TestMethod]
+    public void Parse_KcalPer100gColumn_IsReadWhenGivenAndNullWhenEmpty()
+    {
+        const string csv = """
+            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams;KcalPer100g
+            sourced;Sourced;Any;Hunger;0.5;100;600;true;20;;;;;;;327
+            unsourced;Unsourced;Any;Hunger;0.5;100;600;true;20;;;;;;;
+            """;
+
+        var templates = NutritionCatalogLoader.Parse(csv);
+
+        Assert.AreEqual(327.0, templates[0].KcalPer100g);
+        Assert.IsNull(templates[1].KcalPer100g);
+    }
+
+    [TestMethod]
+    public void EmbeddedCatalog_GivesTheSourcedEnergyOfItsSourcedRows()
+    {
+        var all = NutritionCatalogLoader.Load();
+
+        // Blueberries, raw: 57 kcal per 100 g (USDA FDC 171711), the stand-in for forest berries.
+        Assert.AreEqual(57.0, all.Single(x => x.TemplateId == "forest_berries").KcalPer100g);
+        Assert.AreEqual(327.0, all.Single(x => x.TemplateId == "plains_grain").KcalPer100g);
+    }
+
+    [TestMethod]
     public void Load_DiskOverride_TakesPrecedenceOverEmbedded()
     {
         var tempPath = Path.Combine(Path.GetTempPath(), $"worldgen_test_nutrition_{Guid.NewGuid():N}.csv");
         File.WriteAllText(tempPath, """
-            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams
-            only_one;Only One;Any;Rest;0.25;0;0;false;;;;;;;
+            TemplateId;DisplayName;Biome;AffordanceType;Satisfaction;WeightGrams;RespawnMinutes;Pickable;CalorieGain;ProteinGain;IronGain;VitaminDGain;HydrationGain;HemeIronFraction;VitaminCMilligrams;KcalPer100g
+            only_one;Only One;Any;Rest;0.25;0;0;false;;;;;;;;
             """);
 
         try

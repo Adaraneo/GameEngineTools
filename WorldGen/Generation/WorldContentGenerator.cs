@@ -1002,7 +1002,7 @@ public static class WorldContentGenerator
                         ? new NutritionalProfile(
                             template.CalorieGain, template.ProteinGain, template.IronGain,
                             template.VitaminDGain, template.HydrationGain,
-                            template.HemeIronFraction, template.VitaminCMilligrams)
+                            template.HemeIronFraction, template.VitaminCMilligrams, template.KcalPer100g)
                         : null,
                 });
                 created++;

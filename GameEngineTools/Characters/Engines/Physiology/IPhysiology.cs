@@ -493,8 +493,10 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double ReferenceHeightCm = 170.0,
         /// <summary>Body-fat fraction used when the context does not give one. Pick.</summary>
         double ReferenceBodyFatFraction = 0.20,
-        /// <summary>Energy taken in per hour of eating, kcal; a bridge until intake follows the item eaten (phase 2 of docs/plans/energy-reserve.md). Pick.</summary>
-        double EatingKcalPerHour = 1200.0)
+        /// <summary>Energy the gut absorbs per hour from what has been eaten, kcal; a mixed meal empties over a few hours. Pick.</summary>
+        double EnergyAbsorptionKcalPerHour = 400.0,
+        /// <summary>Energy of a portion of food whose catalog entry gives no kcal per 100 g, until it is sourced. Pick.</summary>
+        double UnsourcedPortionKcal = 400.0)
     {
         /// <summary>
         /// This configuration for a body of the given mass; <see cref="BodyMassKg"/> is the reference mass the litre settings were written for. Water amounts that are a share of the body
@@ -837,7 +839,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Water drunk that has not yet left the stomach, in litres. The thirst score is the deficit less this (the mouth and stomach relieve thirst at once); the deficit itself falls only as the stomach empties.</summary>
         double GutWaterL = 0.0,
         /// <summary>Fat and fat-free mass in kg; <c>null</c> until the first tick, when it is set from the character's body (see <see cref="EnergyMath"/>).</summary>
-        EnergyReserveState? EnergyReserve = null);
+        EnergyReserveState? EnergyReserve = null,
+        /// <summary>Energy eaten but not yet absorbed, in kcal; it enters the energy balance at the configured absorption rate.</summary>
+        double GutKcal = 0.0);
 
     /// <summary>
     /// The physiology engine — first stage of the per-character tick pipeline. Advances
@@ -1091,7 +1095,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// Vitamin C content of this food item, in milligrams per serving. Used to compute the
         /// single-meal non-heme iron absorption multiplier. Null/0 = no enhancement.
         /// </summary>
-        double? VitaminCMilligrams = null);
+        double? VitaminCMilligrams = null,
+        /// <summary>Food energy in kcal per 100 g of the object (USDA FoodData Central values where the catalog cites them); <c>null</c> when not sourced.</summary>
+        double? KcalPer100g = null);
 
     /// <summary>Category of a physical injury.</summary>
     public enum InjuryType
