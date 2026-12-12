@@ -827,7 +827,10 @@ namespace GameEngineTools.Characters.Core
                     s.Physiology.Nutrition?.BloodGlucoseLevel ?? 80,
                     s.Physiology.Aging?.GreyFraction ?? 0, s.Physiology.Aging?.WrinkleScore ?? 0,
                     s.Physiology.Aging?.HairDensity ?? 1, s.Physiology.Aging?.MuscleMassFraction ?? 1,
-                    s.Physiology.Aging?.BoneDensity ?? 1);
+                    s.Physiology.Aging?.BoneDensity ?? 1,
+                    s.Physiology.EnergyReserve?.FatKg ?? 0, s.Physiology.EnergyReserve?.LeanKg ?? 0,
+                    s.Physiology.EnergyReserve is { } reserve ? EnergyMath.Bmi(reserve, _ctx.HeightCm) : 0,
+                    s.Physiology.GutKcal);
 
                 // Only log the cycle while it is active — logging Phase:Paused every tick for
                 // males/menopausal/pregnant characters is pure noise (and would draw spurious

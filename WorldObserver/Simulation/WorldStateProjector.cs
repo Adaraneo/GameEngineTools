@@ -325,6 +325,17 @@ namespace WorldObserver.Simulation
                         ChronicPainDays: Round(phy.ChronicPainDays),
                         CircadianPhaseShiftHours: Math.Round(phy.CircadianPhaseShiftHours, 2),
                         ProcessS: Math.Round(phy.ProcessS ?? 0, 3)),
+                    Body: phy.EnergyReserve is { } reserve && reserve.FatKg + reserve.LeanKg > 0.0
+                        ? new BodyDto(
+                            WeightKg: Round(reserve.FatKg + reserve.LeanKg),
+                            Bmi: c.PhysicalAppearance.Body.Proportions.HeightCm > 0.0
+                                ? Math.Round((reserve.FatKg + reserve.LeanKg) / Math.Pow(c.PhysicalAppearance.Body.Proportions.HeightCm / 100.0, 2), 1)
+                                : 0.0,
+                            BodyFatPct: Round(100.0 * reserve.FatKg / (reserve.FatKg + reserve.LeanKg)),
+                            FatKg: Round(reserve.FatKg),
+                            LeanKg: Round(reserve.LeanKg),
+                            GutKcal: Round(phy.GutKcal))
+                        : null,
                     Drives: new DriveDto(
                         Rest: Round(beh.NeedRest),
                         Food: Round(beh.NeedFood),

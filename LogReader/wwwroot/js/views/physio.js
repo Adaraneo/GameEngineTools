@@ -38,6 +38,7 @@ export async function loadPhysiology() {
   charts.renderHormoneLevelsChart('hormoneLevelsChart', data.hormones ?? []);
   charts.renderNutritionChart('nutritionChart', snaps);
   charts.renderAgingChart('agingChart', snaps);
+  charts.renderBodyEnergyChart('bodyEnergyChart', snaps);
 
   // ── Sleep sessions: quality chart + table ─────────────────────────────────
   const qualWrap = document.getElementById('sleepQualityChartWrap');

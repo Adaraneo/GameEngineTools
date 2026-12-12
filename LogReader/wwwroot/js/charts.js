@@ -1120,6 +1120,39 @@ export function renderAgingChart(canvasId, physioSnaps) {
   });
 }
 
+/** Body energy stores over time (5000): fat and lean mass in kg on the left axis, BMI on the right. */
+export function renderBodyEnergyChart(canvasId, physioSnaps) {
+  const data = physioSnaps ?? [];
+  if (!data.length || !data.some(s => s.fatKg != null && s.fatKg > 0)) { showNoData(canvasId, 'No body energy data in physiology snapshots (regenerate logs).'); return; }
+  ensureCanvasVisible(canvasId);
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId)?.getContext('2d');
+  if (!ctx) return;
+  const ds = downsamplePeaks(data);
+  const labels = ds.map(d => d.worldTime);
+  const line = (label, key, color, yAxisID) => ({
+    label, data: ds.map(d => d[key] != null ? d[key] : null), yAxisID,
+    borderColor: color, backgroundColor: color.replace('1)', '0.08)'),
+    borderWidth: 2, pointRadius: 0, tension: 0.3, spanGaps: true,
+  });
+  _charts[canvasId] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [
+      line('Fat kg',  'fatKg',  'hsla(38,70%,48%,1)', 'y'),
+      line('Lean kg', 'leanKg', 'hsla(0,60%,45%,1)',  'y'),
+      line('BMI',     'bmi',    'hsla(205,35%,50%,1)', 'y1'),
+    ]},
+    options: {
+      responsive: true,
+      plugins: { ...themedPlugins(), zoom: ZOOM_OPTIONS },
+      scales: {
+        y:  { ...themedScale(), beginAtZero: true, title: { display: true, text: 'kg', color: chartTheme().tick } },
+        y1: { ...themedScale(), position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'BMI', color: chartTheme().tick } },
+      },
+    },
+  });
+}
+
 // Menstrual cycle phase → faint background tint for the hormone/cycle chart.
 const CYCLE_PHASE_COLORS = {
   Menses:     'hsla(0,70%,55%,0.13)',

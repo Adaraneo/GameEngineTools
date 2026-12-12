@@ -2707,6 +2707,22 @@
       {
         "name": "Bone",
         "type": "number"
+      },
+      {
+        "name": "FatKg",
+        "type": "number"
+      },
+      {
+        "name": "LeanKg",
+        "type": "number"
+      },
+      {
+        "name": "Bmi",
+        "type": "number"
+      },
+      {
+        "name": "GutKcal",
+        "type": "number"
       }
     ]
   },

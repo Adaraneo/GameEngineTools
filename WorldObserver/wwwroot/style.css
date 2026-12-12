@@ -259,3 +259,5 @@ body {
 .dlg-line.dlg-in .dlg-who { color: var(--muted); }
 .dlg-line .dlg-text { flex: 1; color: var(--text); }
 .dlg-line .dlg-time { color: var(--muted); font-size: 0.8em; white-space: nowrap; }
+
+.card .sub.body-line.underweight, .rel-dim.underweight .v { color: var(--bad); }

@@ -104,6 +104,7 @@ namespace WorldObserver.Dtos
         IReadOnlyList<string> Trail,
         // ── Deeper detail groups (selected-character view) ────────────────────
         PhysioDto Physio,
+        BodyDto? Body,
         DriveDto Drives,
         SelfDto? Self,
         ValuesDto? Values,
@@ -186,6 +187,15 @@ namespace WorldObserver.Dtos
         double ChronicPainDays,
         double CircadianPhaseShiftHours,
         double ProcessS);
+
+    /// <summary>Body composition read from the energy stores; null until the first physiology tick.</summary>
+    public sealed record BodyDto(
+        double WeightKg,
+        double Bmi,
+        double BodyFatPct,
+        double FatKg,
+        double LeanKg,
+        double GutKcal);
 
     /// <summary>Behavior-engine drive levels [0..100].</summary>
     public sealed record DriveDto(

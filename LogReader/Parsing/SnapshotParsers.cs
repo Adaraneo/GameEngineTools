@@ -56,7 +56,8 @@ public static class SnapshotParsers
                 ("temp", "TempDelta"), ("immune", "Immune"), ("allostaticLoad", "Allostatic"), ("cortisol", "Cortisol"),
                 ("testosterone", "Testosterone"), ("calories", "Calories"), ("vitaminD", "VitaminD"), ("iron", "Iron"),
                 ("protein", "Protein"), ("bloodGlucose", "Glucose"), ("greyFraction", "Grey"), ("wrinkleScore", "Wrinkle"),
-                ("hairDensity", "HairDensity"), ("muscleMass", "Muscle"), ("boneDensity", "Bone"));
+                ("hairDensity", "HairDensity"), ("muscleMass", "Muscle"), ("boneDensity", "Bone"),
+                ("fatKg", "FatKg"), ("leanKg", "LeanKg"), ("bmi", "Bmi"), ("gutKcal", "GutKcal"));
         var m = Js.Match(e.Message, PhysioRe);
         return m == null ? null : FromMatch(e, m, "energy", "hunger", "thirst", "pain", "sleepDebt", "temp", "immune");
     }

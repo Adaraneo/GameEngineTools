@@ -382,6 +382,20 @@ function renderVitals(characters) {
         if (c.travelingTo) sub += ` · 🚶 → ${c.travelingTo}`;
         e.sub.textContent = sub;
 
+        if (!e.body) {
+            e.body = el("div", { class: "sub body-line" });
+            e.card.insertBefore(e.body, e.bars);
+        }
+        const bd = c.body;
+        if (bd && typeof bd.weightKg === "number") {
+            e.body.textContent = `${bd.weightKg.toFixed(1)} kg · BMI ${bd.bmi.toFixed(1)}`;
+            e.body.classList.toggle("underweight", bd.bmi > 0 && bd.bmi < 18.5);
+            e.body.style.display = "";
+        } else {
+            e.body.textContent = "";
+            e.body.style.display = "none";
+        }
+
         // TEMPORARY mode-1 Czech gloss of the chosen interaction (see TemporaryCzechActRealizer) —
         // a one-line quote on the card when this character is initiating an interaction this tick.
         if (!e.quote) {
@@ -1265,6 +1279,21 @@ function renderDetail() {
             ["Chronická bolest (dny)", (x) => x?.physio?.chronicPainDays], ["Cirkadiánní posun (h)", (x) => x?.physio?.circadianPhaseShiftHours, 2],
             ["Spánkový tlak (Process S)", (x) => x?.physio?.processS, 3, "phys.processS"],
         ]);
+
+        // Body (energy stores); BMI under 18.5 is marked by text colour only.
+        if (c.body && typeof c.body.weightKg === "number") {
+            const b = c.body;
+            const bmiRow = row("BMI", b.bmi.toFixed(1));
+            if (b.bmi > 0 && b.bmi < 18.5) bmiRow.classList.add("underweight");
+            box.appendChild(section("Tělo", [
+                row("Váha (kg)", b.weightKg.toFixed(1)),
+                bmiRow,
+                row("Tuk (%)", b.bodyFatPct.toFixed(1)),
+                row("Tuk (kg)", b.fatKg.toFixed(1)),
+                row("Libová hmota (kg)", b.leanKg.toFixed(1)),
+                row("Obsah střev (kcal)", b.gutKcal.toFixed(0)),
+            ]));
+        }
 
         // Psychology (full)
         const psyRows = accRows(c, p, [
