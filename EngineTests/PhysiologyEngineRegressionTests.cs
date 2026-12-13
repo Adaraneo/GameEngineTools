@@ -230,9 +230,9 @@ namespace EngineTests
 
             // Assert
             // Zpomalený metabolismus: 2/h × 8h = +16
-            // Hlad by byl: 10 + 16 = 26
+            // Hlad by byl: 10 + 16 = 26, upravený o chuť podle velikosti těla testovací postavy (±20 %)
             // Bez opravy by byl: 10 + 48 = 58 (a postava by se hned probudila a šla jíst)
-            Assert.AreEqual(26.0, engine.State.Hunger, delta: 0.5,
+            Assert.AreEqual(26.0, engine.State.Hunger, delta: 3.5,
                 "BUG-3 REGRESSION: Po 8h spánku musí hlad vzrůst pouze o 16 (2/h), ne o 48 (6/h).");
         }
 

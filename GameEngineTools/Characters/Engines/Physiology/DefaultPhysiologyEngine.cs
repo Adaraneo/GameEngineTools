@@ -367,10 +367,16 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 * Math.Cos((hoursOfDayT - circTempPeakHour) * 2 * Math.PI / WWorld.Spec.HoursPerDay);
             var targetBodyTemp = feverDelta + circadianTempComponent;
 
+            // Hunger rises with the body's energy need (resting rate against the reference body) and with the fat it has lost.
+            var bodyHeightCm = ctx.HeightCm > 0.0 ? ctx.HeightCm : BodyConfig.ReferenceHeightCm;
+            var bodyFemale = _biology == SexBiology.Female;
+            var appetite = EnergyMath.AppetiteFactor(s.EnergyReserve, bodyHeightCm, s.Aging?.AgeYears ?? 30.0, bodyFemale, BodyConfig);
+            var appetiteFeedback = EnergyMath.AppetiteFeedbackPoints(s.EnergyReserve, h, BodyConfig);
+
             s = s with
             {
                 Energy = Clamp01p(s.Energy + drift.Energy),
-                Hunger = Clamp01p(s.Hunger + drift.Hunger),
+                Hunger = Clamp01p(s.Hunger + Math.Max(0.0, drift.Hunger * appetite + appetiteFeedback)),
                 Thirst = WaterMath.ViewThirst(newDeficit, gut, BodyConfig),
                 WaterDeficitL = newDeficit,
                 GutWaterL = gut,
@@ -381,10 +387,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
             };
             s = AdvanceEnergyReserve(s, ctx, action, h);
 
-            var heightCm = ctx.HeightCm > 0.0 ? ctx.HeightCm : BodyConfig.ReferenceHeightCm;
-            var female = _biology == SexBiology.Female;
-            var starvationRisk = EnergyMath.StarvationRiskPerHour(s.EnergyReserve, heightCm, female, BodyConfig);
-            s = s with { Hunger = Math.Max(s.Hunger, EnergyMath.HungerFloor(s.EnergyReserve, heightCm, female, BodyConfig)) };
+            var starvationRisk = EnergyMath.StarvationRiskPerHour(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig);
+            s = s with { Hunger = Math.Max(s.Hunger, EnergyMath.HungerFloor(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig)) };
 
             // Nutrition drift — Calories/Protein decline and are replenished by eating;
             // Iron is restored by eating iron-rich food and decays passively; VitaminD declines slowly

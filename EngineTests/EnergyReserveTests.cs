@@ -205,6 +205,30 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void AppetiteFactor_IsOneForTheReferenceBody_AndFollowsSizeAndSex()
+        {
+            var reference = EnergyMath.Initial(Cfg.BodyMassKg, 0.2, Cfg);
+            var heavy = EnergyMath.Initial(Cfg.BodyMassKg + 20.0, 0.2, Cfg);
+
+            Assert.AreEqual(1.0, EnergyMath.AppetiteFactor(reference, Cfg.ReferenceHeightCm, 30.0, false, Cfg), 1e-9);
+            Assert.AreEqual(1.0, EnergyMath.AppetiteFactor(null, Cfg.ReferenceHeightCm, 30.0, false, Cfg), 1e-9);
+            Assert.IsTrue(EnergyMath.AppetiteFactor(heavy, Cfg.ReferenceHeightCm, 30.0, false, Cfg) > 1.1, "A heavier body needs more energy, so it is hungrier.");
+            Assert.IsTrue(EnergyMath.AppetiteFactor(reference, Cfg.ReferenceHeightCm, 30.0, true, Cfg) < 0.9, "A woman of the same size spends less.");
+        }
+
+        [TestMethod]
+        public void AppetiteFeedbackPoints_RiseWithTheFatDeficit_AndFallWithASurplus()
+        {
+            var body = EnergyMath.Initial(70.0, 0.2, Cfg);
+            var lost = body with { FatKg = body.FatKg - 5.0 };
+            var gained = body with { FatKg = body.FatKg + 5.0 };
+
+            Assert.AreEqual(0.0, EnergyMath.AppetiteFeedbackPoints(body, 1.0, Cfg), 1e-9);
+            Assert.AreEqual(5.0 * Cfg.AppetiteFeedbackKcalPerDayPerKg / 24.0 / Cfg.KcalPerHungerPoint, EnergyMath.AppetiteFeedbackPoints(lost, 1.0, Cfg), 1e-9);
+            Assert.IsTrue(EnergyMath.AppetiteFeedbackPoints(gained, 1.0, Cfg) < 0.0);
+        }
+
+        [TestMethod]
         public void Handle_FoodConsumed_WithoutAnEnergyValue_UsesTheUnsourcedPortion()
         {
             var engine = BuildEngine();

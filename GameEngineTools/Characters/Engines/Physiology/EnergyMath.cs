@@ -22,6 +22,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
         // Floor so a very light or old body never gets a non-positive rate.
         private const double MinBasalKcalPerDay = 500.0;
 
+        // Age of the reference body the hunger rates are scaled against (pick).
+        private const double ReferenceAgeYears = 30.0;
+
         /// <summary>The body at the start: fat from the given fraction of the weight, the rest fat-free; the fat mass never starts below the configured minimum.</summary>
         internal static EnergyReserveState Initial(double weightKg, double bodyFatFraction, PhysiologyConfig cfg)
         {
@@ -97,6 +100,26 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 FatKg = Math.Max(cfg.MinFatKg, fat + dFat),
                 LeanKg = Math.Max(cfg.MinLeanKg, lean + dLean)
             };
+        }
+
+        /// <summary>How much faster than the reference body (config mass and height, age 30, male) this body's hunger rises: its resting expenditure against the reference one (appetite follows resting rate and fat-free mass, Caudwell et al. 2013, doi:10.3945/ajcn.111.029975); 1 before the stores exist.</summary>
+        internal static double AppetiteFactor(EnergyReserveState? r, double heightCm, double ageYears, bool female, PhysiologyConfig cfg)
+        {
+            if (r is null)
+                return 1.0;
+
+            var reference = BasalKcalPerDay(cfg.BodyMassKg, cfg.ReferenceHeightCm, ReferenceAgeYears, false);
+            return BasalKcalPerDay(WeightKg(r), heightCm, ageYears, female) * Adaptation(r, cfg) / reference;
+        }
+
+        /// <summary>Hunger points added in the given hours by the fat deficit against the reference: the configured kcal per day for each kg below it, negative for a surplus (Polidori et al. 2016, doi:10.1002/oby.21653).</summary>
+        internal static double AppetiteFeedbackPoints(EnergyReserveState? r, double hours, PhysiologyConfig cfg)
+        {
+            if (r is null || cfg.KcalPerHungerPoint <= 0.0)
+                return 0.0;
+
+            var deficitKg = r.FatReferenceKg - r.FatKg;
+            return cfg.AppetiteFeedbackKcalPerDayPerKg * deficitKg / 24.0 * hours / cfg.KcalPerHungerPoint;
         }
 
         /// <summary>Body mass index in kg/m2 from the stores and the height; 0 when the height is unknown.</summary>
