@@ -71,11 +71,9 @@ namespace EngineTests
             engine.Tick(_now, tickStep, ctx, _outbox);
 
             // Assert
-            // Očekávané snížení hladu: -40/h × 1h = -40
-            // Tedy Hunger = 80 - 40 = 40
-            // Kdyby byl aktivní i Handle, bylo by: 80 - 40 - 40 = 0 (bug)
-            var expectedHunger = 80.0;
-            Assert.AreEqual(expectedHunger, engine.State.Hunger, delta: 0.01,
+            // Hodina jídla hlad sama nesnižuje (to dělá FoodConsumed), hlad dál roste o sazbu bdění (~6 bodů, upravenou o tělo postavy)
+            var expectedHunger = 86.0;
+            Assert.AreEqual(expectedHunger, engine.State.Hunger, delta: 1.5,
                 "BUG-1 REGRESSION: Hlad musí klesat pouze jednou (jednou za hodinu). " +
                 "Dvojí aplikace by dala -80 za hodinu.");
         }
@@ -230,9 +228,9 @@ namespace EngineTests
 
             // Assert
             // Zpomalený metabolismus: 2/h × 8h = +16
-            // Hlad by byl: 10 + 16 = 26, upravený o chuť podle velikosti těla testovací postavy (±20 %)
+            // Hlad by byl: 10 + 8 × 2,85 = 33, upravený o chuť podle velikosti těla testovací postavy (±20 %)
             // Bez opravy by byl: 10 + 48 = 58 (a postava by se hned probudila a šla jíst)
-            Assert.AreEqual(26.0, engine.State.Hunger, delta: 3.5,
+            Assert.AreEqual(32.8, engine.State.Hunger, delta: 3.5,
                 "BUG-3 REGRESSION: Po 8h spánku musí hlad vzrůst pouze o 16 (2/h), ne o 48 (6/h).");
         }
 

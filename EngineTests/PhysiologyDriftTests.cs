@@ -68,11 +68,11 @@ namespace EngineTests
         // ── Eat / Drink (BUG-1: no double-counting) ──────────────────────────────
 
         [TestMethod]
-        public void ComputeDrift_Eat_ReducesHungerOnly_LeavesThirstOnAwakeRate()
+        public void ComputeDrift_Eat_KeepsHungerOnTheAwakeRate_LeavesThirstOnAwakeRate()
         {
             var d = DefaultPhysiologyEngine.ComputeDrift(Eat, 1.0, Cfg, null, 1.0);
 
-            Assert.AreEqual(0.0, d.Hunger, Tol, "The eating hour itself does not move hunger; the energy eaten does (FoodConsumed).");
+            Assert.AreEqual(Cfg.HungerDriftAwakePerHour, d.Hunger, Tol, "The body spends energy while eating, so hunger keeps rising; the energy eaten lowers it (FoodConsumed).");
             Assert.AreEqual(Cfg.ThirstDriftAwakePerHour, d.Thirst, Tol, "BUG-1: eating must NOT also consume thirst.");
             Assert.AreEqual(-2.0, d.Energy, Tol, "Eating is an awake action — energy still depletes.");
         }
@@ -110,7 +110,7 @@ namespace EngineTests
         {
             var d = DefaultPhysiologyEngine.ComputeDrift(Sleep, 1.0, Cfg, null, 1.0);
 
-            Assert.AreEqual(2.0, d.Hunger, Tol, "BUG-3: hunger must still rise during sleep (slowed metabolism).");
+            Assert.AreEqual(Cfg.HungerDriftAwakePerHour * Cfg.SleepEnergyFactor / Cfg.AwakeBaselineMet, d.Hunger, Tol, "BUG-3: hunger rises asleep in proportion to the energy spent asleep.");
             Assert.AreEqual(2.0, d.Thirst, Tol, "BUG-3: thirst must still rise during sleep.");
             Assert.IsTrue(d.Hunger < 6.0 && d.Thirst < 8.0, "Sleep rates must be slower than awake rates.");
         }

@@ -378,7 +378,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double EnergyDriftAwakePerHour = -2.0,
         double EnergyDriftSelfCarePerHour = -0.5,
         double HungerDriftAwakePerHour = 6.0,
-        double HungerDriftSleepPerHour = 2.0,   // slowed metabolism during sleep
+        /// <summary>Hunger drift per hour asleep: the awake rate scaled by the sleep MET against the waking MET (6 x 0.95 / 2.0 = 2.85), so hunger follows the energy spent asleep.</summary>
+        double HungerDriftSleepPerHour = 2.85,
         double ThirstDriftAwakePerHour = 5.0, // 5/h: about 7-8 drinks a day at 50/h per 15-minute drink (own estimate from ~2 L/day fluid intake)
         double ThirstDriftSleepPerHour = 2.0,
         double ThirstDrinkingGainPerHour = 50.0, // magnitude; negated in ComputeDrift

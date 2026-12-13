@@ -239,10 +239,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 _ => config.EnergyDriftAwakePerHour * h * exertion
             };
 
-            // Hunger: rises while awake, slower during sleep; eating relieves it by the energy of what was eaten (FoodConsumed), not by time.
+            // Hunger: rises with the energy spent, also while eating; eating relieves it by the energy of what was eaten (FoodConsumed), not by time.
             var hunger = action switch
             {
-                Eat or EatStored => 0.0,
                 Sleep => config.HungerDriftSleepPerHour * h,
                 _ => config.HungerDriftAwakePerHour * h * exertion
             };
