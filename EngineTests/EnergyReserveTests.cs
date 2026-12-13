@@ -148,7 +148,7 @@ namespace EngineTests
             engine.Tick(new WDateTime(0), WTimeSpan.FromHours(1), ctx, new EventCollector());
 
             var r = engine.State.EnergyReserve!;
-            Assert.AreEqual(20.0, r.FatReferenceKg, 1e-9);
+            Assert.AreEqual(20.0, r.FatReferenceKg, 1e-5);
             Assert.AreEqual(80.0, EnergyMath.WeightKg(r), 0.5, "One hour of expenditure changes the weight by a few grams only.");
         }
 
@@ -226,6 +226,34 @@ namespace EngineTests
             Assert.AreEqual(0.0, EnergyMath.AppetiteFeedbackPoints(body, 1.0, Cfg), 1e-9);
             Assert.AreEqual(5.0 * Cfg.AppetiteFeedbackKcalPerDayPerKg / 24.0 / Cfg.KcalPerHungerPoint, EnergyMath.AppetiteFeedbackPoints(lost, 1.0, Cfg), 1e-9);
             Assert.IsTrue(EnergyMath.AppetiteFeedbackPoints(gained, 1.0, Cfg) < 0.0);
+        }
+
+        [TestMethod]
+        public void AdvanceSetPoint_MovesTowardsTheActualFat_SlowerDownThanUp()
+        {
+            var body = EnergyMath.Initial(70.0, 0.2, Cfg);
+            var yearHours = 8000.0;
+            var gained = body with { FatKg = body.FatReferenceKg + 4.0 };
+            var lost = body with { FatKg = body.FatReferenceKg - 4.0 };
+
+            var up = EnergyMath.AdvanceSetPoint(gained, yearHours, yearHours, Cfg).FatReferenceKg - body.FatReferenceKg;
+            var down = body.FatReferenceKg - EnergyMath.AdvanceSetPoint(lost, yearHours, yearHours, Cfg).FatReferenceKg;
+
+            Assert.AreEqual(4.0 * (1.0 - Math.Exp(-1.0 / Cfg.SetPointRiseYears)), up, 1e-9);
+            Assert.IsTrue(up > 0.0 && down > 0.0 && down < up, "The defended fat follows a gain faster than a loss.");
+            Assert.AreEqual(0.0, EnergyMath.AdvanceSetPoint(body, yearHours, yearHours, Cfg).FatReferenceKg - body.FatReferenceKg, 1e-12);
+        }
+
+        [TestMethod]
+        public void AdvanceSetPoint_DoesNotDependOnTheStepLength()
+        {
+            var body = EnergyMath.Initial(70.0, 0.2, Cfg);
+            var lost = body with { FatKg = body.FatReferenceKg - 4.0 };
+
+            var oneStep = EnergyMath.AdvanceSetPoint(lost, 100.0, 8000.0, Cfg);
+            var twoSteps = EnergyMath.AdvanceSetPoint(EnergyMath.AdvanceSetPoint(lost, 50.0, 8000.0, Cfg), 50.0, 8000.0, Cfg);
+
+            Assert.AreEqual(oneStep.FatReferenceKg, twoSteps.FatReferenceKg, 1e-9);
         }
 
         [TestMethod]

@@ -384,7 +384,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 BodyTempDelta = Math.Clamp(Approach(s.BodyTempDelta, targetBodyTemp, 0.1 * h), -1.0, 3.5),
                 HeatLoad = heatLoad
             };
-            s = AdvanceEnergyReserve(s, ctx, action, h);
+            s = AdvanceEnergyReserve(s, ctx, action, h, hoursPerYear);
 
             var starvationRisk = EnergyMath.StarvationRiskPerHour(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig);
             s = s with { Hunger = Math.Max(s.Hunger, EnergyMath.HungerFloor(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig)) };
@@ -810,7 +810,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>
         /// Moves the fat and fat-free stores by this tick's energy balance (what the gut absorbs against what the action spends), setting them from the body on the first tick.
         /// </summary>
-        private PhysiologyState AdvanceEnergyReserve(PhysiologyState s, IHumanContext ctx, string? action, double h)
+        private PhysiologyState AdvanceEnergyReserve(PhysiologyState s, IHumanContext ctx, string? action, double h, double hoursPerYear)
         {
             var cfg = BodyConfig;
             var reserve = s.EnergyReserve ?? EnergyMath.Initial(
@@ -824,7 +824,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
             var absorbed = Math.Min(Math.Max(0.0, s.GutKcal), Math.Max(0.0, cfg.EnergyAbsorptionKcalPerHour) * h);
             return s with
             {
-                EnergyReserve = EnergyMath.Apply(reserve, absorbed - spent, cfg),
+                EnergyReserve = EnergyMath.AdvanceSetPoint(EnergyMath.Apply(reserve, absorbed - spent, cfg), h, hoursPerYear, cfg),
                 GutKcal = s.GutKcal - absorbed
             };
         }

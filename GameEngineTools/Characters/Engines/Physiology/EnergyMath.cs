@@ -122,6 +122,17 @@ namespace GameEngineTools.Characters.Engines.Physiology
             return cfg.AppetiteFeedbackKcalPerDayPerKg * deficitKg / 24.0 * hours / cfg.KcalPerHungerPoint;
         }
 
+        /// <summary>Moves the defended fat towards the actual fat with the rise or fall time constant (exponential, so the result does not depend on the step); the fall is the slower.</summary>
+        internal static EnergyReserveState AdvanceSetPoint(EnergyReserveState r, double hours, double hoursPerYear, PhysiologyConfig cfg)
+        {
+            var years = r.FatKg > r.FatReferenceKg ? cfg.SetPointRiseYears : cfg.SetPointFallYears;
+            if (years <= 0.0 || hoursPerYear <= 0.0 || hours <= 0.0)
+                return r;
+
+            var share = 1.0 - Math.Exp(-hours / (years * hoursPerYear));
+            return r with { FatReferenceKg = r.FatReferenceKg + (r.FatKg - r.FatReferenceKg) * share };
+        }
+
         /// <summary>Body mass index in kg/m2 from the stores and the height; 0 when the height is unknown.</summary>
         internal static double Bmi(EnergyReserveState r, double heightCm)
             => heightCm > 0.0 ? WeightKg(r) / Math.Pow(heightCm / 100.0, 2) : 0.0;

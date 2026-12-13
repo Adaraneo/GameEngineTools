@@ -501,7 +501,11 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Hunger score kept at the lethal BMI, rising linearly from zero at <see cref="HungerFloorBmi"/>; below the sleep block and the emergency level. Pick.</summary>
         double HungerFloorMax = 50.0,
         /// <summary>Extra hunger, in kcal per day, for each kg of fat below the reference (Polidori et al. 2016, doi:10.1002/oby.21653: about 100 kcal/day per kg of weight lost; applied to fat and mirrored for a surplus, both picks).</summary>
-        double AppetiteFeedbackKcalPerDayPerKg = 100.0)
+        double AppetiteFeedbackKcalPerDayPerKg = 100.0,
+        /// <summary>Time constant in world years of the defended fat rising towards a higher actual fat; shorter than the fall because the upper defence is weak (dual intervention point, Speakman 2018, doi:10.1242/jeb.167254). Pick.</summary>
+        double SetPointRiseYears = 2.0,
+        /// <summary>Time constant in world years of the defended fat falling towards a lower actual fat; longer because the lower defence is strong (Speakman 2018; Fothergill 2016, doi:10.1002/oby.21538, regain after loss). Pick.</summary>
+        double SetPointFallYears = 4.0)
     {
         /// <summary>
         /// This configuration for a body of the given mass; <see cref="BodyMassKg"/> is the reference mass the litre settings were written for. Water amounts that are a share of the body
