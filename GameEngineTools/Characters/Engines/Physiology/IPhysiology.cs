@@ -486,6 +486,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double ReferenceBodyFatFraction = 0.20,
         /// <summary>Energy the gut absorbs per hour from what has been eaten, kcal; a mixed meal empties over a few hours. Pick.</summary>
         double EnergyAbsorptionKcalPerHour = 400.0,
+        /// <summary>Energy in the stomach and gut (eaten, not yet absorbed) above which fullness holds the hunger score where it is, so no more is eaten; about a litre and a half of mixed food. Pick.</summary>
+        double StomachCapacityKcal = 1500.0,
         /// <summary>Energy of a portion of food whose catalog entry gives no kcal per 100 g, until it is sourced. Pick.</summary>
         double UnsourcedPortionKcal = 400.0,
         /// <summary>BMI at which starvation is lethal in men (Henry 1990, about 13, from secondary summaries).</summary>

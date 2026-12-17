@@ -195,6 +195,22 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void Tick_FullStomach_HoldsHungerWhereItIs_AndAnEmptyOneLetsItRise()
+        {
+            var full = BuildEngine();
+            var empty = BuildEngine();
+            var ctx = BuildContext(null, 70.0, 175.0, 0.20);
+            full.RestoreState(full.State with { Hunger = 30.0, GutKcal = Cfg.StomachCapacityKcal + 500.0 });
+            empty.RestoreState(empty.State with { Hunger = 30.0, GutKcal = 0.0 });
+
+            full.Tick(new WDateTime(0), WTimeSpan.FromHours(4), ctx, new EventCollector());
+            empty.Tick(new WDateTime(0), WTimeSpan.FromHours(4), ctx, new EventCollector());
+
+            Assert.AreEqual(30.0, full.State.Hunger, 1e-9, "A full stomach must hold hunger.");
+            Assert.IsTrue(empty.State.Hunger > 30.0, "An empty stomach must let hunger rise.");
+        }
+
+        [TestMethod]
         public void KcalPerHungerPoint_MatchesADayOfHungerRiseAgainstADayOfEnergy()
         {
             var awakeHours = 17.0;

@@ -372,10 +372,13 @@ namespace GameEngineTools.Characters.Engines.Physiology
             var appetite = EnergyMath.AppetiteFactor(s.EnergyReserve, bodyHeightCm, s.Aging?.AgeYears ?? 30.0, bodyFemale, BodyConfig);
             var appetiteFeedback = EnergyMath.AppetiteFeedbackPoints(s.EnergyReserve, h, BodyConfig);
 
+            // A full stomach holds hunger where it is (early satiety), whatever the body needs.
+            var stomachFull = BodyConfig.StomachCapacityKcal > 0.0 && s.GutKcal >= BodyConfig.StomachCapacityKcal;
+
             s = s with
             {
                 Energy = Clamp01p(s.Energy + drift.Energy),
-                Hunger = Clamp01p(s.Hunger + Math.Max(0.0, drift.Hunger * appetite + appetiteFeedback)),
+                Hunger = stomachFull ? s.Hunger : Clamp01p(s.Hunger + Math.Max(0.0, drift.Hunger * appetite + appetiteFeedback)),
                 Thirst = WaterMath.ViewThirst(newDeficit, gut, BodyConfig),
                 WaterDeficitL = newDeficit,
                 GutWaterL = gut,
@@ -387,7 +390,10 @@ namespace GameEngineTools.Characters.Engines.Physiology
             s = AdvanceEnergyReserve(s, ctx, action, h, hoursPerYear);
 
             var starvationRisk = EnergyMath.StarvationRiskPerHour(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig);
-            s = s with { Hunger = Math.Max(s.Hunger, EnergyMath.HungerFloor(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig)) };
+            if (!stomachFull)
+            {
+                s = s with { Hunger = Math.Max(s.Hunger, EnergyMath.HungerFloor(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig)) };
+            }
 
             // Nutrition drift — Calories/Protein decline and are replenished by eating;
             // Iron is restored by eating iron-rich food and decays passively; VitaminD declines slowly
