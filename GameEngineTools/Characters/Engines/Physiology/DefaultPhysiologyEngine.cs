@@ -727,6 +727,13 @@ namespace GameEngineTools.Characters.Engines.Physiology
                         BoneDensity = newBoneDensity
                     }
                 };
+
+                // The muscle lost to age leaves the fat-free store too (its muscle share of it).
+                if (s.EnergyReserve is { } reserveAfterAging && s.Aging!.MuscleMassFraction != aging.MuscleMassFraction)
+                {
+                    var lean = EnergyMath.LeanAfterMuscleChange(reserveAfterAging.LeanKg, aging.MuscleMassFraction, s.Aging.MuscleMassFraction, _biology == SexBiology.Female, BodyConfig);
+                    s = s with { EnergyReserve = reserveAfterAging with { LeanKg = lean } };
+                }
             }
 
             // Altitude — hypoxie a AMS
@@ -822,9 +829,14 @@ namespace GameEngineTools.Characters.Engines.Physiology
             var ageYears = s.Aging?.AgeYears ?? 30.0;
             var spent = EnergyMath.ExpenditureKcal(reserve, action, h, heightCm, ageYears, _biology == SexBiology.Female, cfg);
             var absorbed = Math.Min(Math.Max(0.0, s.GutKcal), Math.Max(0.0, cfg.EnergyAbsorptionKcalPerHour) * h);
+            var advanced = EnergyMath.Apply(reserve, absorbed - spent, cfg);
+            var aging = s.Aging is { } a
+                ? a with { MuscleMassFraction = Math.Clamp(EnergyMath.MuscleAfterLeanChange(a.MuscleMassFraction, reserve.LeanKg, advanced.LeanKg), cfg.SarcopeniaMuscleMin, 1.0) }
+                : null;
             return s with
             {
-                EnergyReserve = EnergyMath.AdvanceSetPoint(EnergyMath.Apply(reserve, absorbed - spent, cfg), h, hoursPerYear, cfg),
+                EnergyReserve = EnergyMath.AdvanceSetPoint(advanced, h, hoursPerYear, cfg),
+                Aging = aging,
                 GutKcal = s.GutKcal - absorbed
             };
         }

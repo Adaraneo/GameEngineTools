@@ -133,6 +133,20 @@ namespace GameEngineTools.Characters.Engines.Physiology
             return r with { FatReferenceKg = r.FatReferenceKg + (r.FatKg - r.FatReferenceKg) * share };
         }
 
+        /// <summary>Muscle fraction after the fat-free mass changed: muscle changes in proportion to the fat-free mass (Gallagher et al. 2000, doi:10.1152/ajpendo.2000.279.1.E124; a lower bound for starvation, where cell mass falls faster, Hargrove et al. 2008).</summary>
+        internal static double MuscleAfterLeanChange(double muscleFraction, double leanBefore, double leanAfter)
+            => leanBefore > 0.0 ? muscleFraction * leanAfter / leanBefore : muscleFraction;
+
+        /// <summary>Fat-free mass after the muscle fraction changed (sarcopenia): only the muscle share of it follows, the rest of the fat-free mass stays.</summary>
+        internal static double LeanAfterMuscleChange(double lean, double muscleBefore, double muscleAfter, bool female, PhysiologyConfig cfg)
+        {
+            if (muscleBefore <= 0.0)
+                return lean;
+
+            var share = female ? cfg.MuscleShareOfLeanFemale : cfg.MuscleShareOfLeanMale;
+            return Math.Max(cfg.MinLeanKg, lean * (1.0 + share * (muscleAfter / muscleBefore - 1.0)));
+        }
+
         /// <summary>Body mass index in kg/m2 from the stores and the height; 0 when the height is unknown.</summary>
         internal static double Bmi(EnergyReserveState r, double heightCm)
             => heightCm > 0.0 ? WeightKg(r) / Math.Pow(heightCm / 100.0, 2) : 0.0;

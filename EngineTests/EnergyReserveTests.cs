@@ -257,6 +257,40 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void MuscleAfterLeanChange_FollowsTheFatFreeMassInProportion()
+        {
+            Assert.AreEqual(0.9, EnergyMath.MuscleAfterLeanChange(1.0, 50.0, 45.0), 1e-12);
+            Assert.AreEqual(0.88, EnergyMath.MuscleAfterLeanChange(0.8, 50.0, 55.0), 1e-12);
+            Assert.AreEqual(0.8, EnergyMath.MuscleAfterLeanChange(0.8, 0.0, 55.0), 1e-12);
+        }
+
+        [TestMethod]
+        public void LeanAfterMuscleChange_LosesOnlyTheMuscleShareOfTheFatFreeMass()
+        {
+            // A 10 % fall of muscle in a man (share 0.49) takes 4.9 % of the fat-free mass; the woman's share is smaller.
+            Assert.AreEqual(60.0 * (1.0 - 0.049), EnergyMath.LeanAfterMuscleChange(60.0, 1.0, 0.9, false, Cfg), 1e-9);
+            Assert.AreEqual(45.0 * (1.0 - 0.045), EnergyMath.LeanAfterMuscleChange(45.0, 1.0, 0.9, true, Cfg), 1e-9);
+            Assert.AreEqual(60.0, EnergyMath.LeanAfterMuscleChange(60.0, 1.0, 1.0, false, Cfg), 1e-12);
+        }
+
+        [TestMethod]
+        public void Tick_Starvation_LowersTheMuscleFractionWithTheFatFreeMass()
+        {
+            var engine = BuildEngine();
+            var ctx = BuildContext(null, 70.0, 175.0, 0.20);
+            engine.RestoreState(engine.State with { Aging = new PhysicalAgingState(MuscleMassFraction: 1.0) });
+
+            // A run on an empty gut: the store is burned, fat first and lean with it.
+            for (var i = 0; i < 24 * 40; i++)
+                engine.Tick(new WDateTime(i * 3600L), WTimeSpan.FromHours(1), ctx, new EventCollector());
+
+            var reserve = engine.State.EnergyReserve!;
+            var start = EnergyMath.Initial(70.0, 0.20, Cfg);
+            Assert.IsTrue(reserve.LeanKg < start.LeanKg, "starvation burns lean mass");
+            Assert.AreEqual(reserve.LeanKg / start.LeanKg, engine.State.Aging!.MuscleMassFraction, 0.02);
+        }
+
+        [TestMethod]
         public void Handle_FoodConsumed_WithoutAnEnergyValue_UsesTheUnsourcedPortion()
         {
             var engine = BuildEngine();

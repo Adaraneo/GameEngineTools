@@ -1717,6 +1717,21 @@ namespace EngineTests
                 $"Young={young.State.Testosterone.Level:F1}, Old={old.State.Testosterone.Level:F1}");
         }
 
+        /// <summary>Puts into the gut what the next tick will spend, so the body stays in energy balance and only ageing moves the muscle.</summary>
+        private static void FeedToBalance(DefaultPhysiologyEngine engine, IHumanContext ctx, double hours)
+        {
+            var cfg = new PhysiologyConfig();
+            if (engine.State.EnergyReserve is not { } reserve)
+            {
+                // The stores do not exist before the first tick: feed that tick with about the reference body's daily need.
+                engine.RestoreState(engine.State with { GutKcal = 2500.0 * hours / 24.0 });
+                return;
+            }
+
+            var kcal = EnergyMath.ExpenditureKcal(reserve, null, hours, ctx.HeightCm > 0.0 ? ctx.HeightCm : cfg.ReferenceHeightCm, engine.State.Aging?.AgeYears ?? 30.0, false, cfg);
+            engine.RestoreState(engine.State with { GutKcal = kcal });
+        }
+
         [TestMethod]
         public void Aging_Sarcopenia_LosesAboutHalfAPercentOfMuscleMassPerYear()
         {
@@ -1726,7 +1741,10 @@ namespace EngineTests
             var start = WDateTime.New(116, 1, 1, 0);
 
             for (var day = 0; day < 365; day++)
+            {
+                FeedToBalance(engine, ctx, 24.0);
                 engine.Tick(start + WTimeSpan.FromHours(day * 24), WTimeSpan.FromHours(24), ctx, new EventCollector());
+            }
 
             var lost = before - engine.State.Aging!.MuscleMassFraction;
             Assert.AreEqual(0.005, lost, 0.002, $"Documented rate is 0.005 per year (was ~0.15 at age 60 before the fix); lost={lost:F4}");
@@ -1977,7 +1995,10 @@ namespace EngineTests
                 var start = WDateTime.New(116, 1, 1, 0);
 
                 for (var day = 0; day < 360; day++)
+                {
+                    FeedToBalance(engine, ctx, 24.0 * (hoursPerDay / 24.0));
                     engine.Tick(start + WTimeSpan.FromDays(day), WTimeSpan.FromDays(1), ctx, new EventCollector());
+                }
 
                 var lost = before - engine.State.Aging!.MuscleMassFraction;
                 Assert.AreEqual(0.005, lost, 0.0015, $"One 360-day year with {hoursPerDay} h days should cost 0.005 muscle mass; lost {lost:F4}.");

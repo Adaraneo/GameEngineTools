@@ -505,7 +505,11 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Time constant in world years of the defended fat rising towards a higher actual fat; shorter than the fall because the upper defence is weak (dual intervention point, Speakman 2018, doi:10.1242/jeb.167254). Pick.</summary>
         double SetPointRiseYears = 2.0,
         /// <summary>Time constant in world years of the defended fat falling towards a lower actual fat; longer because the lower defence is strong (Speakman 2018; Fothergill 2016, doi:10.1002/oby.21538, regain after loss). Pick.</summary>
-        double SetPointFallYears = 4.0)
+        double SetPointFallYears = 4.0,
+        /// <summary>Skeletal muscle as a share of the fat-free mass of a young adult man at BMI 25: 0.487 from the Kiel MRI reference body (Müller et al. 2022, doi:10.3390/nu14071526, Table 1, ratio computed here). Links sarcopenia to the fat-free store.</summary>
+        double MuscleShareOfLeanMale = 0.49,
+        /// <summary>The same share for a young adult woman at BMI 25: 0.452 (Müller et al. 2022).</summary>
+        double MuscleShareOfLeanFemale = 0.45)
     {
         /// <summary>
         /// This configuration for a body of the given mass; <see cref="BodyMassKg"/> is the reference mass the litre settings were written for. Water amounts that are a share of the body
