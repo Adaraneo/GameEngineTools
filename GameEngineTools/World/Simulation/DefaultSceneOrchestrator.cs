@@ -147,6 +147,9 @@ namespace GameEngineTools.World.Simulation
         /// <summary>Reused list of the living characters for one <see cref="OnTick"/>.</summary>
         private readonly List<IHuman> _livingBuffer = new();
 
+        /// <summary>The time of each infant's last routed milk request, so a request is routed once.</summary>
+        private readonly Dictionary<HumanId, WDateTime> _nursedAt = new();
+
         /// <summary>Deaths already routed to mourners — prevents re-delivering bereavement every tick.</summary>
         private readonly HashSet<HumanId> _bereavementRouted = new();
 
@@ -363,6 +366,9 @@ namespace GameEngineTools.World.Simulation
 
             // Physical burial: inter corpses with a co-located mourner and fire graveside visits.
             RouteBurial(now, chars);
+
+            // Nursing: carry each infant's milk request to its mother, or tell the infant it has none.
+            RouteNursing(now, chars, living);
 
             // ── Transference (Topic C) ────────────────────────────────────────────
             // Fold last tick's SignificantOtherThresholdCrossed events into full imprints before
@@ -637,6 +643,77 @@ namespace GameEngineTools.World.Simulation
         }
 
         #endregion Bereavement
+
+        #region Nursing
+
+        /// <summary>
+        /// Carries each living infant's <see cref="MilkRequested"/> to its mother: she pays the energy and the child is fed and kept at her side,
+        /// or, when she is dead or unknown, the child is told it is an orphan. A request is routed once.
+        /// </summary>
+        private void RouteNursing(WDateTime now, IReadOnlyList<IHuman> chars, IReadOnlyList<IHuman> living)
+        {
+            foreach (var child in living)
+            {
+                var requested = 0.0;
+                var requestedAt = default(WDateTime);
+                foreach (var request in child.LastOutbox.OfType<MilkRequested>())
+                {
+                    requested += request.Kcal;
+                    requestedAt = request.OccurredAt;
+                }
+
+                if (requested <= 0.0 || (_nursedAt.TryGetValue(child.Id, out var lastAt) && lastAt == requestedAt))
+                {
+                    continue;
+                }
+
+                _nursedAt[child.Id] = requestedAt;
+                var mother = FindMother(child, chars);
+                if (mother is null || _dead.Contains(mother.Id))
+                {
+                    child.ReceiveEvent(new InfantOrphaned(now, child.Id));
+                    continue;
+                }
+
+                child.ReceiveEvent(new MilkFed(now, child.Id, mother.Id, requested));
+                mother.ReceiveEvent(new LactationCost(now, mother.Id, child.Id, requested));
+                KeepWithMother(child, mother);
+            }
+        }
+
+        /// <summary>The living or dead woman the infant holds a child-to-parent edge toward, or <c>null</c> when it has none.</summary>
+        private static IHuman? FindMother(IHuman child, IReadOnlyList<IHuman> chars)
+        {
+            foreach (var candidate in chars)
+            {
+                if (candidate.Biology == SexBiology.Female
+                    && child.Snapshot.Relationships.Edges.TryGetValue(candidate.Id, out var edge)
+                    && edge.KinRole == KinRole.Child)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Places the nursing infant where its mother is, unless either is travelling or unplaced.</summary>
+        private void KeepWithMother(IHuman child, IHuman mother)
+        {
+            if (_inTransit.ContainsKey(child.Id) || _inTransit.ContainsKey(mother.Id))
+            {
+                return;
+            }
+
+            var motherLocation = _locationService.GetLocation(mother.Id);
+            if (motherLocation is not null && _locationService.GetLocation(child.Id) is { } childLocation && childLocation != motherLocation)
+            {
+                _locationService.MoveCharacter(child.Id, motherLocation);
+                _fullyMetLocations.Remove(motherLocation);
+            }
+        }
+
+        #endregion Nursing
 
         #region Transference
 

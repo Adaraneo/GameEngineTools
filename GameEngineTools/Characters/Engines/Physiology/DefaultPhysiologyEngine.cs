@@ -387,10 +387,30 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 BodyTempDelta = Math.Clamp(Approach(s.BodyTempDelta, targetBodyTemp, 0.1 * h), -1.0, 3.5),
                 HeatLoad = heatLoad
             };
-            s = AdvanceEnergyReserve(s, ctx, action, h, hoursPerYear);
+            // A child under ProtectedInfantYears lives on milk and, later, on care that is not modelled: no reserve, no hunger, no starvation death.
+            var ageDays = now.Date.DayIndex - _birthDate.DayIndex;
+            var protectedInfant = ageDays >= 0 && ageDays / (double)WWorld.Spec.Calendar.DaysInYear(now.Date.Year) < BodyConfig.ProtectedInfantYears;
+            if (protectedInfant)
+            {
+                s = s with { Hunger = 0.0 };
+                if (ageDays < BodyConfig.NursingDays && !s.OrphanedInfant)
+                {
+                    outbox.Add(new MilkRequested(now, ctx.Id, InfantMath.MilkKcal(h, BodyConfig)));
+                }
+            }
+            else
+            {
+                s = AdvanceEnergyReserve(s, ctx, action, h, hoursPerYear);
+            }
 
-            var starvationRisk = EnergyMath.StarvationRiskPerHour(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig);
-            if (!stomachFull)
+            // The lactation flag lapses a day after the last milk, so a mother whose child has died or been weaned recovers her fertility.
+            if (s.Postpartum is { IsBreastfeeding: true } ppLapse && s.LastNursedAt is { } lastNursed && (now - lastNursed).TotalDays > 1.0)
+            {
+                s = s with { Postpartum = ppLapse with { IsBreastfeeding = false } };
+            }
+
+            var starvationRisk = protectedInfant ? 0.0 : EnergyMath.StarvationRiskPerHour(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig);
+            if (!stomachFull && !protectedInfant)
             {
                 s = s with { Hunger = Math.Max(s.Hunger, EnergyMath.HungerFloor(s.EnergyReserve, bodyHeightCm, bodyFemale, BodyConfig)) };
             }
@@ -783,6 +803,22 @@ namespace GameEngineTools.Characters.Engines.Physiology
             #region Natural mortality check
 
             {
+                var infantRisk = InfantMath.HourlyRisk(ageDays, s.OrphanedInfant, BodyConfig);
+                if (infantRisk > 0.0 && ctx.Random.Chance(1.0 - Math.Pow(1.0 - infantRisk, h)))
+                {
+                    var infantCause = s.OrphanedInfant ? DeathCause.Starvation : DeathCause.SystemicFailure;
+                    using (_log.BeginCharacterScope(ctx.Id.Value, nameof(DefaultPhysiologyEngine)))
+                    {
+                        _log.NaturalDeathOccurred(ctx.Id.Value.ToString(), infantCause.ToString(), now.Date.Year - _birthDate.Year, infantRisk, 0.0, 0.0);
+                    }
+
+                    State = s with { Status = StatusType.Dead };
+                    outbox.Add(new CharacterDied(now, ctx.Id, infantCause));
+                    return;
+                }
+            }
+
+            {
                 var ageYears = now.Date.Year - _birthDate.Year;
                 if (ageYears >= BodyConfig.NaturalMortalityGompertzStart || HasCriticalState(s, starvationRisk))
                 {
@@ -1041,6 +1077,33 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 // the object's satisfaction value — roast beef (0.80) beats an apple (0.25).
                 case Objects.ObjectAffordanceApplied oaa when oaa.Actor == ctx.Id:
                     s = ApplyObjectAffordance(s, oaa);
+                    break;
+
+                // Milk counts as eaten and absorbed at once; a child under ProtectedInfantYears has no gut buffer or energy reserve.
+                case MilkFed mf when mf.Child == ctx.Id:
+                    s = s with { EatenKcalTotal = s.EatenKcalTotal + mf.Kcal, AbsorbedKcalTotal = s.AbsorbedKcalTotal + mf.Kcal };
+                    break;
+
+                // The milk a nursing mother gave is taken from her reserve and keeps the lactation flag up.
+                case LactationCost lc when lc.Mother == ctx.Id:
+                {
+                    var milkReserve = s.EnergyReserve ?? EnergyMath.Initial(
+                        ctx.BodyMassKg > 0.0 ? ctx.BodyMassKg : BodyConfig.BodyMassKg,
+                        ctx.BodyFatFraction > 0.0 ? ctx.BodyFatFraction : BodyConfig.ReferenceBodyFatFraction,
+                        BodyConfig);
+                    s = s with
+                    {
+                        EnergyReserve = EnergyMath.Apply(milkReserve, -lc.Kcal, BodyConfig),
+                        SpentKcalTotal = s.SpentKcalTotal + lc.Kcal,
+                        LastNursedAt = lc.OccurredAt,
+                        Postpartum = s.Postpartum is { } ppMilk ? ppMilk with { IsBreastfeeding = true } : s.Postpartum
+                    };
+                }
+
+                    break;
+
+                case InfantOrphaned io when io.Child == ctx.Id:
+                    s = s with { OrphanedInfant = true };
                     break;
 
                 // Food eaten goes into the gut and is absorbed over the following hours.

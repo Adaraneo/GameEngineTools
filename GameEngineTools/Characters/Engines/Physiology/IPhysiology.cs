@@ -482,6 +482,20 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double StarvationBmrAdaptationMax = 0.45,
         /// <summary>Largest cut of the energy cost above rest (MET minus 1) when all fat is gone; the Minnesota activity ratio fell from 2.17 to 1.52 under mandated activity (Hargrove 2008, doi:10.1186/1476-5918-7-16) and spontaneous activity fell 45 percent in Biosphere 2 (Weyer 2000, doi:10.1093/ajcn/72.4.946); a conservative pick between these and the mild falls of CALERIE.</summary>
         double StarvationActivityReductionMax = 0.5,
+        /// <summary>Length of exclusive nursing in world days; pick (complementary foods start at about 6 months in the historical samples of Dupras 2001, doi:10.1002/ajpa.1075, and Tsutaya 2014, doi:10.1002/ajpa.22454).</summary>
+        double NursingDays = 180.0,
+        /// <summary>Energy of the milk a mother gives per 24 real hours, in kcal: 2.02 MJ per day at 3 months of exclusive breastfeeding (Butte, Wong and Hopkinson 2001, doi:10.1093/jn/131.1.53); the same value is used from birth to the end of nursing (simplification).</summary>
+        double MilkKcalPerDay = 483.0,
+        /// <summary>Age in years below which a child is not run through the adult energy reserve (no hunger, no starvation death) until child food exists; labelled not modelled. Weaning ends at about 3 years in Tsutaya 2014 (doi:10.1002/ajpa.22454).</summary>
+        double ProtectedInfantYears = 3.0,
+        /// <summary>Length of the neonatal period in world days.</summary>
+        double InfantNeonatalDays = 28.0,
+        /// <summary>Share of live births that die in the neonatal period: 51.1 per 1000 among the Tsimane (Gurven 2012, doi:10.1016/j.socscimed.2012.09.030).</summary>
+        double InfantNeonatalDeathFraction = 0.051,
+        /// <summary>Share of live births that die from the end of the neonatal period to the end of nursing; pick: the Tsimane post-neonatal rate of about 7 per 1000 per month (derived from 129 minus 51 per 1000 over 11 months, Gurven 2012) over the five remaining months.</summary>
+        double InfantPostNeonatalDeathFraction = 0.035,
+        /// <summary>Mortality rate ratio of an infant whose mother has died, applied while it should be nursed: 4.16 in rural Guinea-Bissau (Masmas 2004, PMID 14989448; 2.32 in town); the excess falls mostly on children under 2 years.</summary>
+        double OrphanedInfantMortalityRatio = 4.16,
         /// <summary>Height in cm used when the context does not give one. Pick.</summary>
         double ReferenceHeightCm = 170.0,
         /// <summary>Body-fat fraction used when the context does not give one. Pick.</summary>
@@ -864,7 +878,11 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Energy the body has spent since the start, in kcal (basal rate, activity and adaptation).</summary>
         double SpentKcalTotal = 0.0,
         /// <summary>Part of the spent energy that is the resting rate (1 MET) since the start, in kcal; what is left of <see cref="SpentKcalTotal"/> is the cost of activity above rest, less the saving of sleep.</summary>
-        double RestingKcalTotal = 0.0);
+        double RestingKcalTotal = 0.0,
+        /// <summary>The infant's mother has died while it should still be nursed; raises its mortality by <see cref="PhysiologyConfig.OrphanedInfantMortalityRatio"/>.</summary>
+        bool OrphanedInfant = false,
+        /// <summary>When this mother last gave milk; the lactation flag lapses a day after it.</summary>
+        WDateTime? LastNursedAt = null);
 
     /// <summary>
     /// The physiology engine — first stage of the per-character tick pipeline. Advances

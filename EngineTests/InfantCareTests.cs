@@ -1,0 +1,393 @@
+// InfantCareTests.cs
+// Copyright (c) 50PSoftware
+
+namespace EngineTests
+{
+    using GameEngineTools;
+    using GameEngineTools.Characters.Core;
+    using GameEngineTools.Characters.Engines;
+    using GameEngineTools.Characters.Engines.Attraction;
+    using GameEngineTools.Characters.Engines.Behavior;
+    using GameEngineTools.Characters.Engines.Interactions;
+    using GameEngineTools.Characters.Engines.Memory;
+    using GameEngineTools.Characters.Engines.Physiology;
+    using GameEngineTools.Characters.Engines.Psychology;
+    using GameEngineTools.Characters.Engines.Relationships;
+    using GameEngineTools.Characters.Hosting;
+    using GameEngineTools.Characters.Traits;
+    using GameEngineTools.World.Core.Time;
+    using GameEngineTools.World.Location;
+    using GameEngineTools.World.Movement;
+    using GameEngineTools.World.Objects;
+    using GameEngineTools.World.Simulation;
+    using GameEngineTools.World.Utils.Time;
+    using Microsoft.Extensions.Logging;
+    using Microsoft.Extensions.Logging.Abstractions;
+    using Microsoft.Extensions.Options;
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+
+    /// <summary>Infant care, variant B: milk from the mother for the nursing months, a baseline infant mortality and an orphan penalty.</summary>
+    [TestClass]
+    public class InfantCareTests : TestBase
+    {
+        private static readonly PhysiologyConfig Cfg = new PhysiologyConfig();
+
+        private static readonly WDateTime Now = new WDateTime(0) + WTimeSpan.FromDays(10000);
+
+        private static readonly WDateOnly Born = Now.Date;
+
+        [TestMethod]
+        public void HourlyRisk_NeonatalPeriod_AddsUpToTheNeonatalShare()
+        {
+            var risk = InfantMath.HourlyRisk(1.0, orphaned: false, Cfg);
+
+            var survived = Math.Exp(-risk * Cfg.InfantNeonatalDays * WWorld.Spec.HoursPerDay);
+            Assert.AreEqual(1.0 - Cfg.InfantNeonatalDeathFraction, survived, 1e-9);
+        }
+
+        [TestMethod]
+        public void HourlyRisk_OrphanIsRaisedByTheRatio_AndNothingRemainsAfterNursing()
+        {
+            var normal = InfantMath.HourlyRisk(60.0, orphaned: false, Cfg);
+            var orphan = InfantMath.HourlyRisk(60.0, orphaned: true, Cfg);
+
+            Assert.IsTrue(normal > 0.0);
+            Assert.AreEqual(normal * Cfg.OrphanedInfantMortalityRatio, orphan, 1e-15);
+            Assert.AreEqual(0.0, InfantMath.HourlyRisk(Cfg.NursingDays, orphaned: true, Cfg), 1e-15);
+        }
+
+        [TestMethod]
+        public void Tick_NursingInfant_AsksForMilk_HasNoReserve_AndIsNotHungry()
+        {
+            var engine = BuildEngine(SexBiology.Female, Born, Born);
+            var outbox = new Collector();
+
+            engine.Tick(Now, WTimeSpan.FromHours(2), BuildContext(SexBiology.Female, new ZeroRandom()), outbox);
+
+            var request = outbox.Events.OfType<MilkRequested>().Single();
+            Assert.AreEqual(Cfg.MilkKcalPerDay * 2.0 / 24.0, request.Kcal, 1e-9);
+            Assert.IsNull(engine.State.EnergyReserve, "A protected infant is not run through the adult energy reserve.");
+            Assert.AreEqual(0.0, engine.State.Hunger, 1e-12);
+        }
+
+        [TestMethod]
+        public void Tick_ProtectedChildPastNursing_AsksForNoMilk_AndStillHasNoReserve()
+        {
+            var engine = BuildEngine(SexBiology.Female, Born.AddDays(-400), Born);
+            var outbox = new Collector();
+
+            engine.Tick(Now, WTimeSpan.FromHours(2), BuildContext(SexBiology.Female, new ZeroRandom()), outbox);
+
+            Assert.AreEqual(0, outbox.Events.OfType<MilkRequested>().Count());
+            Assert.IsNull(engine.State.EnergyReserve);
+        }
+
+        [TestMethod]
+        public void Tick_AnOrphanedInfant_AsksForNoMilk_AndCanDieOfStarvation()
+        {
+            var engine = BuildEngine(SexBiology.Female, Born, Born);
+            var ctx = BuildContext(SexBiology.Female, new AlwaysRandom());
+            var outbox = new Collector();
+
+            engine.Handle(new InfantOrphaned(Now, ctx.Id), ctx, outbox);
+            engine.Tick(Now, WTimeSpan.FromHours(1), ctx, outbox);
+
+            Assert.AreEqual(0, outbox.Events.OfType<MilkRequested>().Count());
+            Assert.AreEqual(StatusType.Dead, engine.State.Status);
+            Assert.AreEqual(DeathCause.Starvation, outbox.Events.OfType<CharacterDied>().Single().Cause);
+        }
+
+        [TestMethod]
+        public void Tick_AnInfantWithAMother_DiesOfDiseaseNotStarvation()
+        {
+            var engine = BuildEngine(SexBiology.Female, Born, Born);
+            var outbox = new Collector();
+
+            engine.Tick(Now, WTimeSpan.FromHours(1), BuildContext(SexBiology.Female, new AlwaysRandom()), outbox);
+
+            Assert.AreEqual(DeathCause.SystemicFailure, outbox.Events.OfType<CharacterDied>().Single().Cause);
+        }
+
+        [TestMethod]
+        public void Handle_MilkFed_CountsAsEatenAndAbsorbed()
+        {
+            var engine = BuildEngine(SexBiology.Female, Born, Born);
+            var ctx = BuildContext(SexBiology.Female, new ZeroRandom());
+
+            engine.Handle(new MilkFed(Now, ctx.Id, new HumanId(Guid.NewGuid()), 40.0), ctx, new Collector());
+
+            Assert.AreEqual(40.0, engine.State.EatenKcalTotal, 1e-9);
+            Assert.AreEqual(40.0, engine.State.AbsorbedKcalTotal, 1e-9);
+        }
+
+        [TestMethod]
+        public void Handle_LactationCost_TakesTheEnergyFromTheReserve_AndLapsesAfterADay()
+        {
+            var mother = BuildEngine(SexBiology.Female, Born.AddDays(-9000), Born);
+            var ctx = BuildContext(SexBiology.Female, new ZeroRandom(), mass: 60.0, fat: 0.25);
+            mother.RestoreState(mother.State with { Postpartum = new PostpartumState(10, PostpartumPhase.FirstWeek) });
+            mother.Handle(new LactationCost(Now, ctx.Id, new HumanId(Guid.NewGuid()), 2000.0), ctx, new Collector());
+
+            var weightAfterMilk = EnergyMath.WeightKg(mother.State.EnergyReserve!);
+            Assert.IsTrue(weightAfterMilk < 60.0 - 0.2, $"2000 kcal of milk must come off the body (got {weightAfterMilk:F2} kg).");
+            Assert.AreEqual(2000.0, mother.State.SpentKcalTotal, 1e-9);
+            Assert.IsTrue(mother.State.Postpartum!.IsBreastfeeding);
+
+            mother.Tick(Now + WTimeSpan.FromDays(2), WTimeSpan.FromHours(1), ctx, new Collector());
+
+            Assert.IsFalse(mother.State.Postpartum!.IsBreastfeeding, "The flag must lapse when no milk was given for a day.");
+        }
+
+        [TestMethod]
+        public void OnTick_RoutesTheMilkOfAnInfantToItsMother_AndKeepsThemTogether()
+        {
+            var (orchestrator, locations) = BuildScene();
+            var mother = new NursingHuman(SexBiology.Female);
+            var child = new NursingHuman(SexBiology.Male);
+            child.AddMother(mother);
+            child.SetLastOutbox(new MilkRequested(Now, child.Id, 20.0));
+            locations.MoveCharacter(mother.Id, "kitchen");
+            locations.MoveCharacter(child.Id, "yard");
+
+            orchestrator.OnTick(Now, new IHuman[] { mother, child });
+
+            Assert.AreEqual(20.0, child.ReceivedEvents.OfType<MilkFed>().Single().Kcal, 1e-9);
+            Assert.AreEqual(20.0, mother.ReceivedEvents.OfType<LactationCost>().Single().Kcal, 1e-9);
+            Assert.AreEqual("kitchen", locations.GetLocation(child.Id));
+
+            orchestrator.OnTick(Now, new IHuman[] { mother, child });
+            Assert.AreEqual(1, child.ReceivedEvents.OfType<MilkFed>().Count(), "The same request must not be routed twice.");
+        }
+
+        [TestMethod]
+        public void OnTick_AnInfantWithADeadMotherOrNone_IsToldItIsAnOrphan()
+        {
+            var (orchestrator, locations) = BuildScene();
+            var mother = new NursingHuman(SexBiology.Female);
+            var withDeadMother = new NursingHuman(SexBiology.Male);
+            withDeadMother.AddMother(mother);
+            withDeadMother.SetLastOutbox(new MilkRequested(Now, withDeadMother.Id, 20.0));
+            var noMother = new NursingHuman(SexBiology.Male);
+            noMother.SetLastOutbox(new MilkRequested(Now, noMother.Id, 20.0));
+            mother.SetLastOutbox(new CharacterDied(Now, mother.Id, DeathCause.OldAge));
+            foreach (var human in new[] { mother, withDeadMother, noMother })
+            {
+                locations.MoveCharacter(human.Id, "kitchen");
+            }
+
+            orchestrator.OnTick(Now, new IHuman[] { mother, withDeadMother, noMother });
+
+            Assert.AreEqual(1, withDeadMother.ReceivedEvents.OfType<InfantOrphaned>().Count());
+            Assert.AreEqual(1, noMother.ReceivedEvents.OfType<InfantOrphaned>().Count());
+            Assert.AreEqual(0, withDeadMother.ReceivedEvents.OfType<MilkFed>().Count());
+        }
+
+        private static (DefaultSceneOrchestrator Orchestrator, DefaultLocationService Locations) BuildScene()
+        {
+            var locations = new DefaultLocationService();
+            var map = new WorldMap(
+                new Dictionary<string, LocationDescriptor>(),
+                new Dictionary<string, IReadOnlyList<WorldConnection>>(),
+                new Dictionary<string, IReadOnlyList<string>>());
+            foreach (var id in new[] { "kitchen", "yard" })
+            {
+                var descriptor = new LocationDescriptor(
+                    Id: id, DisplayName: id, BaseNoise: 0.05, NoisePerPerson: 0.01, Capacity: 8,
+                    AllowsPrivacy: true, Type: LocationType.Rest, Terrain: TerrainType.Indoor);
+                locations.RegisterLocation(descriptor);
+                map.AddLocation(descriptor);
+            }
+
+            var orchestrator = new DefaultSceneOrchestrator(
+                new NeutralAttractionCalculator(), locations, new AllFullPerceptionPolicy(), new CharacterPerceptionOptions(),
+                new AllNearbyLodRuntime(), map, new ConstantSpeedProvider(80.0), new Random(42),
+                NullLogger<DefaultSceneOrchestrator>.Instance, new EmptyWorldObjectProvider(), new SceneOrchestratorOptions());
+            return (orchestrator, locations);
+        }
+
+        private static DefaultPhysiologyEngine BuildEngine(SexBiology biology, WDateOnly birth, WDateOnly today)
+        {
+            var cfg = Options.Create(new PhysiologyConfig(EnableMenstrualCycle: false));
+            var factory = LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Warning));
+            return new DefaultPhysiologyEngine(
+                cfg, Options.Create(new MenstrualCycleConfig()), factory, new ZeroRandom(),
+                biology: biology, birthDate: birth, now: today);
+        }
+
+        private static IHumanContext BuildContext(SexBiology biology, IRandomSource random, double mass = 4.0, double fat = 0.15)
+        {
+            var physio = new PhysiologyState(70, 2, 25, 20, 5, 10, 0, null);
+            var psych = new PsychologyState(0.1, 0.4, 0.5, 20, 10, DiscreteEmotion.Neutral);
+            var snapshot = new EnginesSnapshot(
+                physio, psych,
+                new BehaviorState(40, 20, 15, 40, 50, 30, null),
+                new InteractionSurface(null, false, double.NaN, double.NaN, SurfaceKind.Unknown),
+                new RelationshipState(new Dictionary<HumanId, RelationshipEdge>()),
+                new MemoryIndex(new List<EpisodicMemory>()));
+
+            return new HumanContext
+            {
+                Id = new HumanId(Guid.NewGuid()),
+                Biology = biology,
+                Personality = BuildPersonality(),
+                Snapshot = snapshot,
+                BodyMassKg = mass,
+                HeightCm = 160.0,
+                BodyFatFraction = fat,
+                Random = random,
+                Logger = LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Warning)).CreateLogger("Test"),
+                EventBus = new NullEventBus(),
+                Scheduler = new NullScheduler()
+            };
+        }
+
+        private static Personality BuildPersonality()
+            => new(
+                new BigFive(0.5, 0.5, 0.5, 0.5, 0.5), AttachmentProfile.Secure, CommunicationStyle.Direct,
+                new MotivationWeights(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5), Sociosexuality.Intermediate, Chronotype.Neutral);
+
+        private sealed class Collector : IEventCollector
+        {
+            private readonly List<IDomainEvent> _events = new();
+
+            public IReadOnlyList<IDomainEvent> Events => _events;
+
+            public void Add(IDomainEvent e) => _events.Add(e);
+
+            public IReadOnlyList<IDomainEvent> Drain() => _events.ToArray();
+        }
+
+        private sealed class AlwaysRandom : IRandomSource
+        {
+            public int Next(int min, int max) => min;
+
+            public double NextUnit() => 0.0;
+
+            public bool Chance(double p) => p > 0.0;
+        }
+
+        /// <summary>Minimal <see cref="IHuman"/> with a settable outbox and kin edges, for routing the nursing.</summary>
+        private sealed class NursingHuman : IHuman
+        {
+            private readonly List<IDomainEvent> _received = new();
+            private readonly Dictionary<HumanId, RelationshipEdge> _edges = new();
+            private IReadOnlyList<IDomainEvent> _outbox = Array.Empty<IDomainEvent>();
+
+            public NursingHuman(SexBiology biology)
+            {
+                Id = new HumanId(Guid.NewGuid());
+                Biology = biology;
+            }
+
+            public HumanId Id { get; }
+
+            public SexBiology Biology { get; }
+
+            public Identity Identity => new(
+                new Name { Original = "Test", Familiar = new[] { "Test" } },
+                new Surname { Male = "Spy", Female = "Spy" },
+                WDateOnly.New(120, 1, 1));
+
+            public Personality Personality => BuildPersonality();
+
+            public PsychologicalProfile PsychologyProfile => PsychologicalProfile.FromPersonality(BuildPersonality());
+
+            public PhysicalAppearance PhysicalAppearance
+                => TestAppearanceFactory.Build(
+                    heightCm: 168, frame: BodyFrame.Medium, skinTone: SkinTone.Light, eyeColor: EyeColor.Brown,
+                    hairColor: HairColorNatural.Brown, hairType: HairType.Straight, faceShape: FaceShape.Oval,
+                    shoulderBreadthCm: 40, hipBreadthCm: 38, noseProjection: 0.5, lipFullness: 0.5);
+
+            public AttractionProfile? AttractionProfile => null;
+
+            public EnginesSnapshot Snapshot => new(
+                new PhysiologyState(80, 0, 10, 10, 0, 0, 0, null),
+                new PsychologyState(0.0, 0.5, 0.5, 10, 10, DiscreteEmotion.Neutral),
+                new BehaviorState(10, 5, 5, 20, 50, 30, null),
+                new InteractionSurface(null, false, 0.1, 0.1, SurfaceKind.Social),
+                new RelationshipState(new Dictionary<HumanId, RelationshipEdge>(_edges)),
+                new MemoryIndex(new List<EpisodicMemory>()));
+
+            public IReadOnlyList<IDomainEvent> LastOutbox => _outbox;
+
+            public int Age => 0;
+
+            public StadiumType Stadium => StadiumType.Baby;
+
+            public IReadOnlyList<IDomainEvent> ReceivedEvents => _received;
+
+            public void AddMother(NursingHuman mother)
+                => _edges[mother.Id] = new RelationshipEdge(
+                    Id, mother.Id, 50, 50, 50, 0, 0, 0, 0, 50, 50, 50, new DomainBreakdown(50, 50, 50, 50, 50), KinRole: KinRole.Child);
+
+            public void SetLastOutbox(params IDomainEvent[] events) => _outbox = events;
+
+            public void ReceiveEvent(IDomainEvent @event) => _received.Add(@event);
+
+            public void Tick(WDateTime now, WTimeSpan dt)
+            { }
+
+            public void RestoreSnapshot(EnginesSnapshot snapshot, WDateOnly today = default)
+            { }
+
+            public void FlushInbox()
+            { }
+
+            public int CompareTo(IHuman? other) => throw new NotImplementedException();
+        }
+
+        #region Stubs
+
+        private sealed class AllFullPerceptionPolicy : IPerceptionFidelityPolicy
+        {
+            public PerceptionFidelityLevel GetLevel(HumanId id) => PerceptionFidelityLevel.Full;
+        }
+
+        private sealed class AllNearbyLodRuntime : ICognitiveResolutionLevelRuntime
+        {
+            public void Clear(HumanId id)
+            { }
+
+            public CognitiveResolutionLevel Get(HumanId id) => CognitiveResolutionLevel.Nearby;
+
+            public void Set(HumanId id, CognitiveResolutionLevel level)
+            { }
+        }
+
+        private sealed class NeutralAttractionCalculator : IAttractionCalculator
+        {
+            public AttractionResult Calculate(
+                AttractionProfile observerProfile,
+                PhysicalAppearance targetAppearance,
+                AppearanceView targetView,
+                SexBiology targetBiology,
+                double observerValence = 0.0,
+                double observerArousal = 0.0,
+                int? observerAgeYears = null,
+                int? targetAgeYears = null)
+                => AttractionResult.Neutral;
+        }
+
+        private sealed class ConstantSpeedProvider(double metersPerMinute) : IMovementSpeedProvider
+        {
+            public double GetSpeedMetersPerMinute(
+                EnginesSnapshot snapshot, TerrainType terrain = TerrainType.Indoor) => metersPerMinute;
+        }
+
+        private sealed class EmptyWorldObjectProvider : IWorldObjectProvider
+        {
+            public IEnumerable<WorldObject> GetObjectsAt(string locationId) => Enumerable.Empty<WorldObject>();
+
+            public IEnumerable<WorldObject> GetAllObjects() => Enumerable.Empty<WorldObject>();
+
+            public void AddObject(WorldObject obj)
+            { }
+
+            public WorldObject? FindObject(string objectId) => null;
+        }
+
+        #endregion Stubs
+    }
+}
