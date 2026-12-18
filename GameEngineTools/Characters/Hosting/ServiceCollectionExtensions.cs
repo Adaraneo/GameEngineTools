@@ -208,6 +208,7 @@ namespace GameEngineTools.Characters.Hosting
         {
             services.AddSingleton<IHumanBlueprintGenerator, HumanBlueprintGenerator>();
             services.AddSingleton<IChildBlueprintGenerator, ChildBlueprintGenerator>();
+            services.AddSingleton<NewbornIntroducer>();
             services.AddSingleton<IIdentityGenerator>(_ =>
             {
                 var femaleNames = CsvLoader.Load(FileSystemConstant.SourceFilePath.FemaleNames,

@@ -166,7 +166,7 @@ namespace WorldObserver.Simulation
                     ctx.Orchestrator.OnTick(now, chars);
 
                     // (3) Wire any newborns into the live world.
-                    HandleBirths(now, chars, runtime.Services, ctx, scene, names);
+                    WorldBirths.Introduce(now, chars, runtime.Services, ctx, scene, names);
 
                     // (3b) Track the live roster (for export) and apply any queued character imports.
                     _liveChars = chars;
@@ -413,11 +413,7 @@ namespace WorldObserver.Simulation
             _ = _hub.Clients.All.SendAsync("Narrative", dto);
         }
 
-        /// <summary>
-        /// Scans this tick's outboxes for <see cref="ChildBorn"/> and brings each newborn into the live
-        /// world: generates it from both parents, wires family bonds, places it at the mother's location,
-        /// registers its name for narration, and adds it to the running scene. Needs both parents present.
-        /// </summary>
+        /// <summary>True when the file is the shared world-state bundle entry rather than a character.</summary>
         private static bool IsWorldStateFile(CharacterFileDto f)
             => string.Equals(f.FileName, WorldStateFileName, StringComparison.OrdinalIgnoreCase);
 
@@ -565,51 +561,6 @@ namespace WorldObserver.Simulation
             var chars = s.Select(ch => char.IsLetterOrDigit(ch) ? ch : '_').ToArray();
             var cleaned = new string(chars).Trim('_');
             return string.IsNullOrEmpty(cleaned) ? "postava" : cleaned;
-        }
-
-        private static void HandleBirths(
-            WDateTime now,
-            IReadOnlyList<IHuman> chars,
-            IServiceProvider services,
-            WorldContext ctx,
-            SimulationScene scene,
-            IDictionary<HumanId, NarrativeCharacterInfo> names)
-        {
-            foreach (var mother in chars)
-            {
-                ChildBorn? birth = null;
-                foreach (var ev in mother.LastOutbox)
-                {
-                    if (ev is ChildBorn cb) { birth = cb; break; }
-                }
-
-                if (birth is null)
-                    continue;
-
-                var father = chars.FirstOrDefault(c => c.Id == birth.ParentB);
-                if (father is null)
-                    continue;
-
-                var childGen = services.GetRequiredService<IChildBlueprintGenerator>();
-                var factory = services.GetRequiredService<IHumanFactory>();
-                var familyGraph = services.GetRequiredService<FamilyGraph>();
-
-                var blueprint = childGen.Generate(parentA: father, parentB: mother, bornOn: now.Date, seed: null);
-                var newborn = factory.Create(blueprint);
-
-                FamilyBuilder.WireNewborn(familyGraph, father, mother, newborn, now);
-                newborn.FlushInbox();
-
-                var motherLocation = ctx.Locations.GetLocation(mother.Id);
-                if (motherLocation is not null)
-                {
-                    ctx.Locations.MoveCharacter(newborn.Id, motherLocation);
-                    ctx.Orchestrator.InvalidateLocation(motherLocation);
-                }
-
-                names[newborn.Id] = new NarrativeCharacterInfo(newborn.Identity.FirstName.Original, newborn.Biology);
-                scene.AddCharacter(newborn);
-            }
         }
     }
 }

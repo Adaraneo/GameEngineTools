@@ -27,6 +27,7 @@ MONITOR_OPTIONS = {
     "substep": "SubstepMinutes",
     "couples": "Couples",
     "seasons": "Seasons",
+    "births": "Births",
     "seed": "Seed",
     "world-db": "WorldDb",
     "barter": "Barter",

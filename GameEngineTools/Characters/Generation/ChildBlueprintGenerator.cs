@@ -78,7 +78,7 @@ namespace GameEngineTools.Characters.Generation
             var personality = InheritTemperament(parentA.Personality, parentB.Personality, baselinePersonality, rng);
 
             return new HumanBlueprint(
-                new HumanId(Guid.NewGuid()),
+                DeriveId(parentA.Id, parentB.Id, runtimeSeed),
                 identity,
                 biology,
                 personality,
@@ -177,6 +177,15 @@ namespace GameEngineTools.Characters.Generation
         private static double ClampSigned(double value) => Math.Clamp(value, -1.0, 1.0);
 
         private static double Round3(double value) => Math.Round(value, 3);
+
+        private static HumanId DeriveId(HumanId parentA, HumanId parentB, int seed)
+        {
+            var bytes = new byte[36];
+            parentA.Value.TryWriteBytes(bytes.AsSpan(0, 16));
+            parentB.Value.TryWriteBytes(bytes.AsSpan(16, 16));
+            BitConverter.TryWriteBytes(bytes.AsSpan(32, 4), seed);
+            return new HumanId(new Guid(System.Security.Cryptography.MD5.HashData(bytes)));
+        }
 
         private static int DeriveSeed(HumanId parentA, HumanId parentB, WDateOnly bornOn)
         {

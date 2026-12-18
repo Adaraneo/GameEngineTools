@@ -82,7 +82,31 @@ namespace EngineTests
             Assert.AreEqual(mother.Identity.LastName, a.Identity.LastName);
             Assert.AreEqual(a.GeneticBlueprint, b.GeneticBlueprint);
             Assert.AreEqual(a.Personality, b.Personality);
+            Assert.AreEqual(a.Id, b.Id, "The same seed gives the same child id, so runs repeat.");
+            Assert.AreNotEqual(a.Id, generator.Generate(mother, father, bornOn, seed: 43).Id);
             Assert.IsTrue(GenProjector.Project(a.GeneticBlueprint, ageYears: 0.5).Body.Proportions.HeightCm is >= 45 and <= 95);
+        }
+
+        [TestMethod]
+        public void NewbornIntroducer_CreatesTheChildOfABirthEvent_AndNothingWithoutOne()
+        {
+            var introducer = ServiceProvider.GetRequiredService<NewbornIntroducer>();
+            var now = ServiceProvider.GetRequiredService<IClock>().Now;
+            var mother = Parent(SexBiology.Female, 165, HairColorNatural.Brown);
+            var father = Parent(SexBiology.Male, 185, HairColorNatural.Black);
+            var everyone = new IHuman[] { mother, father };
+
+            Assert.IsNull(introducer.TryIntroduce(mother, everyone, now), "No birth event, no child.");
+
+            mother.Outbox = new IDomainEvent[] { new ChildBorn(now, mother.Id, father.Id) };
+            Assert.IsNull(introducer.TryIntroduce(mother, new IHuman[] { mother }, now), "Without the father among the characters there is no child.");
+
+            var child = introducer.TryIntroduce(mother, everyone, now);
+
+            Assert.IsNotNull(child);
+            Assert.AreEqual(StadiumType.Baby, child.Stadium);
+            Assert.AreNotEqual(mother.Id, child.Id);
+            Assert.AreNotEqual(father.Id, child.Id);
         }
 
         [TestMethod]
@@ -156,7 +180,7 @@ namespace EngineTests
             };
         }
 
-        private static IHuman Parent(SexBiology biology, double height, HairColorNatural hairColor)
+        private static LocalHuman Parent(SexBiology biology, double height, HairColorNatural hairColor)
         {
             var id = new HumanId(Guid.NewGuid());
             var personality = new Personality(
@@ -209,7 +233,8 @@ namespace EngineTests
             public PhysicalAppearance PhysicalAppearance { get; }
             public AttractionProfile AttractionProfile => null!;
             public EnginesSnapshot Snapshot => default!;
-            public IReadOnlyList<IDomainEvent> LastOutbox => Array.Empty<IDomainEvent>();
+            public IReadOnlyList<IDomainEvent> Outbox { get; set; } = Array.Empty<IDomainEvent>();
+            public IReadOnlyList<IDomainEvent> LastOutbox => Outbox;
             public int Age => 30;
             public StadiumType Stadium => StadiumType.Adult;
 

@@ -70,6 +70,9 @@ await using (var runtime = await GameEngineToolsRuntime.StartAsync(
         ? GameEngineTools.Config.WorldSettings.Load(Path.Combine(runDir, "appsettings.World.json"))
         : null;
 
+    // Captured by OnTick; assigned right after the options are built (before RunAsync).
+    SimulationScene scene = null!;
+    var names = new Dictionary<GameEngineTools.Characters.Core.HumanId, GameEngineTools.Narrative.NarrativeCharacterInfo>();
     var sceneOptions = new SimulationSceneOptions
     {
         AstroConfig = worldConfig?.GetSection("World:Astro").Get<GameEngineTools.World.Core.Astro.AstroConfig>(),
@@ -89,6 +92,11 @@ await using (var runtime = await GameEngineToolsRuntime.StartAsync(
         OnTick = (now, characters) =>
         {
             world.Orchestrator.OnTick(now, characters);
+            if (options.Run.Births)
+            {
+                WorldBirths.Introduce(now, characters, runtime.Services, world, scene, names);
+            }
+
             collector.Record(now, characters);
             progress.Update(collector.WorldDays, collector.Samples.Count > 0 ? collector.Samples[^1].Stress.Average() : null, collector.Ticks);
         },
@@ -97,7 +105,8 @@ await using (var runtime = await GameEngineToolsRuntime.StartAsync(
     Console.WriteLine(sceneOptions.Weather is { Enabled: true } && sceneOptions.AstroConfig is not null ? "Weather: on" : "Weather: off");
     if (sceneOptions.AstroConfig is { } astro)
         Console.WriteLine(sceneOptions.UniverseConfig is { } uni ? $"Climate: planet physics, greenhouse warming {uni.PlanetGreenhouseWarmingK:F1} K." : $"Climate: base {astro.BaseTemperatureCelsius:F1} C, seasonal amplitude {astro.SeasonalAmplitudeCelsius:F1} C.");
-    new SimulationScene(world.Clock, sceneOptions, world.Lod).RunAsync().GetAwaiter().GetResult();
+    scene = new SimulationScene(world.Clock, sceneOptions, world.Lod);
+    scene.RunAsync().GetAwaiter().GetResult();
 }
 }
 finally
