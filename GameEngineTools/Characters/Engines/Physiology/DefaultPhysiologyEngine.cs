@@ -873,13 +873,24 @@ namespace GameEngineTools.Characters.Engines.Physiology
             var resting = EnergyMath.RestingKcal(reserve, h, heightCm, ageYears, _biology == SexBiology.Female, cfg);
             var spent = resting * EnergyMath.EffectiveMet(reserve, action, cfg) + InfantMath.PregnancyKcal(s.Pregnancy, now.Date, h, cfg);
             var absorbed = Math.Min(Math.Max(0.0, s.GutKcal), Math.Max(0.0, cfg.EnergyAbsorptionKcalPerHour) * h);
-            var advanced = EnergyMath.Apply(reserve, absorbed - spent, cfg);
+            var net = absorbed - spent;
+            var owed = s.Pregnancy is { } pregnant
+                ? Math.Min(pregnant.FatDepositOwedKcal + InfantMath.FatDepositKcal(pregnant, now.Date, h, cfg), FatDepositCatchUpCap(pregnant, now.Date, cfg))
+                : 0.0;
+            var fatOnly = Math.Min(Math.Max(0.0, net), owed);
+            var advanced = EnergyMath.Apply(reserve, net - fatOnly, cfg);
+            if (fatOnly > 0.0)
+            {
+                advanced = advanced with { FatKg = advanced.FatKg + fatOnly / cfg.FatEnergyKcalPerKg };
+            }
+
             var aging = s.Aging is { } a
                 ? a with { MuscleMassFraction = Math.Clamp(EnergyMath.MuscleAfterLeanChange(a.MuscleMassFraction, reserve.LeanKg, advanced.LeanKg), cfg.SarcopeniaMuscleMin, 1.0) }
                 : null;
             return s with
             {
                 EnergyReserve = EnergyMath.AdvanceSetPoint(advanced, h, hoursPerYear, cfg),
+                Pregnancy = s.Pregnancy is { } carrying ? carrying with { FatDepositOwedKcal = owed - fatOnly } : null,
                 Aging = aging,
                 GutKcal = s.GutKcal - absorbed,
                 AbsorbedKcalTotal = s.AbsorbedKcalTotal + absorbed,
@@ -887,6 +898,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 RestingKcalTotal = s.RestingKcalTotal + resting
             };
         }
+
+        private static double FatDepositCatchUpCap(PregnancyState pregnancy, WDateOnly today, PhysiologyConfig cfg)
+            => InfantMath.FatDepositKcal(pregnancy, today, 24.0, cfg) * InfantMath.FatDepositCatchUpDays;
 
         /// <summary>
         /// Resolves the nutritional profile of the object currently being consumed,

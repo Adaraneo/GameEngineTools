@@ -1,4 +1,4 @@
-// InfantCareTests.cs
+﻿// InfantCareTests.cs
 // Copyright (c) 50PSoftware
 
 namespace EngineTests
@@ -247,6 +247,8 @@ namespace EngineTests
         public void Tick_FedPregnantWoman_DepositsFatInHerReserve_ButAnUnfedOneDoesNot()
         {
             var fat = new Dictionary<string, double>();
+            var lean = new Dictionary<string, double>();
+            var owed = new Dictionary<string, double>();
             foreach (var (name, pregnant, fed) in new[] { ("none", false, false), ("fed", true, true), ("unfed", true, false) })
             {
                 var mother = BuildEngine(SexBiology.Female, Born.AddDays(-9000), Born);
@@ -258,17 +260,25 @@ namespace EngineTests
 
                 for (var hour = 0; hour < 24 * 10; hour++)
                 {
-                    if (fed)
+                    if (name != "unfed" && mother.State.EnergyReserve is { } reserve)
                     {
-                        mother.RestoreState(mother.State with { GutKcal = mother.State.GutKcal + Cfg.PregnancyThirdTrimesterKcalPerDay / 24.0 });
+                        var baseline = EnergyMath.ExpenditureKcal(reserve, null, 1.0, 160.0, 24.6, true, Cfg);
+                        var extra = fed ? Cfg.PregnancyThirdTrimesterKcalPerDay / 24.0 : 0.0;
+                        mother.RestoreState(mother.State with { GutKcal = mother.State.GutKcal + baseline + extra });
                     }
 
                     mother.Tick(Now + WTimeSpan.FromHours(hour), WTimeSpan.FromHours(1), ctx, new Collector());
                 }
 
                 fat[name] = mother.State.EnergyReserve!.FatKg;
+                lean[name] = mother.State.EnergyReserve!.LeanKg;
+                owed[name] = mother.State.Pregnancy?.FatDepositOwedKcal ?? 0.0;
             }
 
+            var expectedKg = 10.0 * GestationalBody.FatGainKg / (280 * 2.0 / 3.0);
+            Assert.AreEqual(expectedKg, fat["fed"] - fat["none"], 0.3 * expectedKg, "A woman who eats her requirement lays down the fat of the term, a tenth of 4.6 kg per 28 days.");
+            Assert.AreEqual(lean["none"], lean["fed"], 0.1, "The deposit is fat alone, no fat-free mass rides with it.");
+            Assert.IsTrue(owed["unfed"] <= InfantMath.FatDepositKcal(new PregnancyState(new HumanId(Guid.NewGuid()), Born.AddDays(-220), Born.AddDays(60)), Now.Date, 24.0, Cfg) * InfantMath.FatDepositCatchUpDays + 1e-6, "What a hungry woman owes is capped.");
             Assert.IsTrue(fat["fed"] > fat["none"], "A woman who eats her requirement keeps the fat she deposits.");
             Assert.IsTrue(fat["unfed"] < fat["none"], "Without food nothing is deposited and the pregnancy costs her reserve.");
         }

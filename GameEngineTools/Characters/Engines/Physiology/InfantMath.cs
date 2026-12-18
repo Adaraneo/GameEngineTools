@@ -53,9 +53,28 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 return 0.0;
             }
 
-            var depositPerDay = GestationalBody.FatGainKg * cfg.FatEnergyKcalPerKg / (term * 2.0 / 3.0);
-            return Math.Max(0.0, requirement - depositPerDay) * hours / 24.0;
+            return Math.Max(0.0, requirement - FatDepositKcal(pregnancy, today, 24.0, cfg)) * hours / 24.0;
         }
+
+        /// <summary>Energy of the fat a pregnancy lays down over <paramref name="hours"/> world hours: <see cref="GestationalBody.FatGainKg"/> spread evenly over the second and third thirds of the term (per 24 real hours); zero in the first third.</summary>
+        internal static double FatDepositKcal(PregnancyState? pregnancy, WDateOnly today, double hours, PhysiologyConfig cfg)
+        {
+            if (pregnancy is null)
+            {
+                return 0.0;
+            }
+
+            var term = pregnancy.ConceivedOn.DaysUntil(pregnancy.EstimatedDueDate);
+            if (term <= 0 || pregnancy.ConceivedOn.DaysUntil(today) / (double)term < 1.0 / 3.0)
+            {
+                return 0.0;
+            }
+
+            return GestationalBody.FatGainKg * cfg.FatEnergyKcalPerKg / (term * 2.0 / 3.0) * hours / 24.0;
+        }
+
+        /// <summary>Days of fat deposit a woman can owe before the lack of food is not made up later; pick.</summary>
+        internal const double FatDepositCatchUpDays = 2.0;
 
         /// <summary>Energy of the milk an infant asks for over <paramref name="hours"/> world hours (the rate is per 24 real hours).</summary>
         internal static double MilkKcal(double hours, PhysiologyConfig cfg)
