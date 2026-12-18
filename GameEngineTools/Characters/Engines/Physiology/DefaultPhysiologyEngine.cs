@@ -1288,7 +1288,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
 
             return s with
             {
-                Pregnancy = pregnancy,
+                Pregnancy = pregnancy with { DaysPregnant = (int)daysPregnant },
                 Cycle = s.Cycle is null
                     ? null
                     : s.Cycle with { Phase = CyclePhase.Paused, OvulationWindow = false, LibidoMod = pregnancyLibidoMod }

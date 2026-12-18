@@ -1084,12 +1084,14 @@ namespace GameEngineTools.Characters.Engines.Physiology
     /// <param name="EstimatedDueDate">Estimated due date.</param>
     /// <param name="Discovered">Whether the pregnancy has been discovered by the character.</param>
     /// <param name="DiscoveredOn">Date the pregnancy was discovered, or <c>null</c>.</param>
+    /// <param name="DaysPregnant">Days since conception as of the last tick; the body view reads the stage from it.</param>
     public sealed record PregnancyState(
         HumanId OtherParent,
         WDateOnly ConceivedOn,
         WDateOnly EstimatedDueDate,
         bool Discovered = false,
-        WDateOnly? DiscoveredOn = null);
+        WDateOnly? DiscoveredOn = null,
+        int DaysPregnant = 0);
 
     /// <summary>Nutrition sub-state — dietary stores and blood glucose, each on a 0..100 scale.</summary>
     /// <param name="Calories">Energy availability from food, 0..100.</param>

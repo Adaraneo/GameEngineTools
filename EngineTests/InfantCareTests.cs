@@ -239,6 +239,42 @@ namespace EngineTests
             Assert.AreEqual(pregnantLoss + nursingLoss, weights["none"] - weights["both"], 0.15 * (pregnantLoss + nursingLoss), "The two costs must add up.");
         }
 
+        [TestMethod]
+        public void GestationalBody_FollowsTheTermAndTheLactation()
+        {
+            var conceived = Now.Date;
+            PregnancyState At(int day) => new(new HumanId(Guid.NewGuid()), conceived, conceived.AddDays(280), DaysPregnant: day);
+
+            Assert.AreEqual(0.0, GestationalBody.PregnancyMassKg(null), 1e-12);
+            Assert.AreEqual(GestationalBody.TermGainKg * GestationalBody.FirstThirdGainShare, GestationalBody.PregnancyMassKg(At(280 / 3)), 0.05);
+            Assert.AreEqual(GestationalBody.TermGainKg, GestationalBody.PregnancyMassKg(At(280)), 1e-9);
+            Assert.IsTrue(GestationalBody.PregnancyMassKg(At(200)) > GestationalBody.PregnancyMassKg(At(100)));
+
+            Assert.AreEqual(GestationalBody.PregnancyBreastGrowthMl, GestationalBody.BreastVolumeChangeMl(At(280), null), 1e-9);
+            var nursing = new PostpartumState(60, PostpartumPhase.FullRecovery, IsBreastfeeding: true);
+            Assert.AreEqual(GestationalBody.LactationBreastGrowthMl, GestationalBody.BreastVolumeChangeMl(null, nursing), 1e-9);
+            Assert.AreEqual(0.0, GestationalBody.BreastVolumeChangeMl(null, nursing with { IsBreastfeeding = false }), 1e-12);
+        }
+
+        [TestMethod]
+        public void Tick_Pregnancy_RecordsTheDaysPregnant_AndTheViewShowsTheMass()
+        {
+            var mother = BuildEngine(SexBiology.Female, Born.AddDays(-9000), Born);
+            var ctx = BuildContext(SexBiology.Female, new ZeroRandom(), mass: 60.0, fat: 0.25);
+            mother.RestoreState(mother.State with { Pregnancy = new PregnancyState(new HumanId(Guid.NewGuid()), Born.AddDays(-200), Born.AddDays(80)) });
+
+            mother.Tick(Now, WTimeSpan.FromHours(1), ctx, new Collector());
+
+            Assert.AreEqual(200, mother.State.Pregnancy!.DaysPregnant);
+            var appearance = TestAppearanceFactory.Build(
+                heightCm: 168, frame: BodyFrame.Medium, skinTone: SkinTone.Light, eyeColor: EyeColor.Brown,
+                hairColor: HairColorNatural.Brown, hairType: HairType.Straight, faceShape: FaceShape.Oval,
+                shoulderBreadthCm: 40, hipBreadthCm: 38, noseProjection: 0.5, lipFullness: 0.5);
+            var view = GameEngineTools.Characters.Traits.AppearanceProjector.Compute(appearance, mother.State, SexBiology.Female);
+            Assert.IsTrue(view.PregnancyMassKg > 3.0, $"At day 200 of 280 the pregnancy must weigh several kg, got {view.PregnancyMassKg}.");
+            Assert.IsTrue(view.BreastVolumeChangeMl > 80.0);
+        }
+
         private static (DefaultSceneOrchestrator Orchestrator, DefaultLocationService Locations) BuildScene()
         {
             var locations = new DefaultLocationService();

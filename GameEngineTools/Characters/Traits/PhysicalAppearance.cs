@@ -185,7 +185,11 @@ namespace GameEngineTools.Characters.Traits
         /// <summary>Wrinkle score (0..100); from PhysicalAgingState.WrinkleScore.</summary>
         double WrinkleScore = 0.0,
         string? ClothingStyle = null,
-        string? MakeupStyle = null);
+        string? MakeupStyle = null,
+        /// <summary>Mass of the pregnancy at its stage in kg (see <see cref="GestationalBody"/>); not part of <c>WeightKg</c>, which follows the energy reserve.</summary>
+        double PregnancyMassKg = 0.0,
+        /// <summary>Growth of the breast volume in ml over the pre-pregnancy volume (see <see cref="GestationalBody"/>).</summary>
+        double BreastVolumeChangeMl = 0.0);
 
     /// <summary>Discrete water-retention / bloating level.</summary>
     public enum BloatingLevel
@@ -293,7 +297,9 @@ namespace GameEngineTools.Characters.Traits
                 Bloating: bloat,
                 GreyFraction: Math.Round(greyFrac, 3),
                 HairDensity: Math.Round(hairDens, 3),
-                WrinkleScore: Math.Round(wrinkles, 1)
+                WrinkleScore: Math.Round(wrinkles, 1),
+                PregnancyMassKg: Math.Round(GestationalBody.PregnancyMassKg(physio.Pregnancy), 2),
+                BreastVolumeChangeMl: Math.Round(GestationalBody.BreastVolumeChangeMl(physio.Pregnancy, physio.Postpartum), 1)
             );
         }
 
