@@ -183,6 +183,22 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void EnergyTotals_KeepTheEatenAbsorbedAndSpentEnergyApart()
+        {
+            var engine = BuildEngine();
+            var ctx = BuildContext(null, 70.0, 175.0, 0.20);
+
+            engine.Handle(new FoodConsumed(new WDateTime(0), ctx.Id, "bread_1", 800.0), ctx, new EventCollector());
+            engine.Tick(new WDateTime(0), WTimeSpan.FromHours(1), ctx, new EventCollector());
+            engine.Tick(new WDateTime(0), WTimeSpan.FromHours(1), ctx, new EventCollector());
+
+            Assert.AreEqual(800.0, engine.State.EatenKcalTotal, 1e-9);
+            Assert.AreEqual(800.0, engine.State.AbsorbedKcalTotal + engine.State.GutKcal, 1e-6, "What was eaten is either absorbed or still in the gut.");
+            Assert.AreEqual(2.0 * Cfg.EnergyAbsorptionKcalPerHour, engine.State.AbsorbedKcalTotal, 1e-6, "Two hours absorb at the configured rate.");
+            Assert.IsTrue(engine.State.SpentKcalTotal > 50.0, "The body spends energy every hour.");
+        }
+
+        [TestMethod]
         public void Handle_FoodConsumed_RelievesHungerByTheEnergyEaten()
         {
             var engine = BuildEngine();

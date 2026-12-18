@@ -854,7 +854,13 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Fat and fat-free mass in kg; <c>null</c> until the first tick, when it is set from the character's body (see <see cref="EnergyMath"/>).</summary>
         EnergyReserveState? EnergyReserve = null,
         /// <summary>Energy eaten but not yet absorbed, in kcal; it enters the energy balance at the configured absorption rate.</summary>
-        double GutKcal = 0.0);
+        double GutKcal = 0.0,
+        /// <summary>Energy eaten since the start, in kcal (a running total for the logs; the difference of two readings is the intake of the span).</summary>
+        double EatenKcalTotal = 0.0,
+        /// <summary>Energy the gut has passed to the body since the start, in kcal.</summary>
+        double AbsorbedKcalTotal = 0.0,
+        /// <summary>Energy the body has spent since the start, in kcal (basal rate, activity and adaptation).</summary>
+        double SpentKcalTotal = 0.0);
 
     /// <summary>
     /// The physiology engine — first stage of the per-character tick pipeline. Advances

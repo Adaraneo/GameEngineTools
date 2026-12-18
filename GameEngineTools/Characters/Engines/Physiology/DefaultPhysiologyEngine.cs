@@ -843,7 +843,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
             {
                 EnergyReserve = EnergyMath.AdvanceSetPoint(advanced, h, hoursPerYear, cfg),
                 Aging = aging,
-                GutKcal = s.GutKcal - absorbed
+                GutKcal = s.GutKcal - absorbed,
+                AbsorbedKcalTotal = s.AbsorbedKcalTotal + absorbed,
+                SpentKcalTotal = s.SpentKcalTotal + spent
             };
         }
 
@@ -1042,7 +1044,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 case Objects.FoodConsumed fc when fc.Actor == ctx.Id:
                 {
                     var eaten = fc.Kcal ?? BodyConfig.UnsourcedPortionKcal;
-                    s = s with { GutKcal = s.GutKcal + eaten, Hunger = Clamp01p(s.Hunger - eaten / BodyConfig.KcalPerHungerPoint) };
+                    s = s with { GutKcal = s.GutKcal + eaten, EatenKcalTotal = s.EatenKcalTotal + eaten, Hunger = Clamp01p(s.Hunger - eaten / BodyConfig.KcalPerHungerPoint) };
                 }
 
                     break;
