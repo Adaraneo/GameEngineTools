@@ -48,6 +48,13 @@ namespace GameEngineTools.Characters.Traits
             return postpartum is { IsBreastfeeding: true } ? LactationBreastGrowthMl : 0.0;
         }
 
+        /// <summary>Label for a portrait: nothing in the first third of the term (the gain is a tenth), "visibly pregnant" in the second, "heavily pregnant, late term" in the last.</summary>
+        public static string? VisibleStateLabel(PregnancyState? pregnancy)
+        {
+            var share = TermShare(pregnancy);
+            return share < 1.0 / 3.0 ? null : share < 2.0 / 3.0 ? "visibly pregnant" : "heavily pregnant, late term";
+        }
+
         private static double TermShare(PregnancyState? pregnancy)
         {
             if (pregnancy is null)

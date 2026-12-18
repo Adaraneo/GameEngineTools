@@ -75,6 +75,11 @@ namespace GameEngineTools.Characters.Generation.Portraits
             sb.Append($"Expression: {spec.Expression.ExpressionLabel}, ");
             sb.Append($"{spec.Expression.MouthState}, {spec.Expression.BrowTension}. ");
 
+            if (spec.ReproductiveState is not null)
+            {
+                sb.Append($"Body: {spec.ReproductiveState}. ");
+            }
+
             // ── 8. Distinctive marks ──────────────────────────────────────────────
             if (spec.DistinctiveMarks.Count > 0)
             {

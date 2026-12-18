@@ -649,7 +649,7 @@ namespace GameEngineTools.Characters.Core
         {
             _projectedAppearance = Generation.AppearanceProjector.Project(_geneticBlueprint, Age);
             var view = Traits.AppearanceProjector.Compute(_projectedAppearance, Snapshot.Physiology, Biology, Snapshot.Physiology.Aging);
-            _ctx.BodyMassKg = view.WeightKg;
+            _ctx.BodyMassKg = view.WeightKg - view.PregnancyMassKg;
             _ctx.HeightCm = _projectedAppearance.Body.Proportions.HeightCm;
             _ctx.BodyFatFraction = view.BodyFatPct / 100.0;
         }

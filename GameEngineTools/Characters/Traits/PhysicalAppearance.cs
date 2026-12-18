@@ -186,7 +186,7 @@ namespace GameEngineTools.Characters.Traits
         double WrinkleScore = 0.0,
         string? ClothingStyle = null,
         string? MakeupStyle = null,
-        /// <summary>Mass of the pregnancy at its stage in kg (see <see cref="GestationalBody"/>); not part of <c>WeightKg</c>, which follows the energy reserve.</summary>
+        /// <summary>Mass of the pregnancy at its stage in kg (see <see cref="GestationalBody"/>); already included in <c>WeightKg</c> and <c>Bmi</c>.</summary>
         double PregnancyMassKg = 0.0,
         /// <summary>Growth of the breast volume in ml over the pre-pregnancy volume (see <see cref="GestationalBody"/>).</summary>
         double BreastVolumeChangeMl = 0.0);
@@ -246,6 +246,14 @@ namespace GameEngineTools.Characters.Traits
                 bodyFat = 100.0 * reserve.FatKg / weight;
             }
 
+            // A pregnant body also carries the mass of the pregnancy (it is not in the reserve); the fat share stays that of the reserve.
+            var pregnancyMass = GestationalBody.PregnancyMassKg(physio.Pregnancy);
+            if (pregnancyMass > 0.0 && heightCm > 0.0)
+            {
+                weight += pregnancyMass;
+                bmi = weight / Math.Pow(heightCm / 100.0, 2);
+            }
+
             // Skin appearance (very roughly): glands + inflammation ↔ ImmuneLoad, hormonal effects from the cycle via SymptomBloat.
             var oil = Math.Clamp(18 + physio.ImmuneLoad * 0.55 + (1.0 - trait.Surface.SkinThickness) * 12.0, 0, 100);
             var acne = Math.Clamp(
@@ -298,7 +306,7 @@ namespace GameEngineTools.Characters.Traits
                 GreyFraction: Math.Round(greyFrac, 3),
                 HairDensity: Math.Round(hairDens, 3),
                 WrinkleScore: Math.Round(wrinkles, 1),
-                PregnancyMassKg: Math.Round(GestationalBody.PregnancyMassKg(physio.Pregnancy), 2),
+                PregnancyMassKg: Math.Round(pregnancyMass, 2),
                 BreastVolumeChangeMl: Math.Round(GestationalBody.BreastVolumeChangeMl(physio.Pregnancy, physio.Postpartum), 1)
             );
         }

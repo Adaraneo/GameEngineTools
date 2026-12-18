@@ -273,6 +273,22 @@ namespace EngineTests
             var view = GameEngineTools.Characters.Traits.AppearanceProjector.Compute(appearance, mother.State, SexBiology.Female);
             Assert.IsTrue(view.PregnancyMassKg > 3.0, $"At day 200 of 280 the pregnancy must weigh several kg, got {view.PregnancyMassKg}.");
             Assert.IsTrue(view.BreastVolumeChangeMl > 80.0);
+
+            var without = GameEngineTools.Characters.Traits.AppearanceProjector.Compute(appearance, mother.State with { Pregnancy = null }, SexBiology.Female);
+            Assert.AreEqual(without.WeightKg + view.PregnancyMassKg, view.WeightKg, 0.15, "The visible weight must carry the pregnancy.");
+            Assert.IsTrue(view.Bmi > without.Bmi);
+        }
+
+        [TestMethod]
+        public void VisibleStateLabel_NamesOnlyTheVisibleStages()
+        {
+            var conceived = Now.Date;
+            PregnancyState At(int day) => new(new HumanId(Guid.NewGuid()), conceived, conceived.AddDays(280), DaysPregnant: day);
+
+            Assert.IsNull(GestationalBody.VisibleStateLabel(null));
+            Assert.IsNull(GestationalBody.VisibleStateLabel(At(50)));
+            Assert.AreEqual("visibly pregnant", GestationalBody.VisibleStateLabel(At(150)));
+            Assert.AreEqual("heavily pregnant, late term", GestationalBody.VisibleStateLabel(At(250)));
         }
 
         private static (DefaultSceneOrchestrator Orchestrator, DefaultLocationService Locations) BuildScene()

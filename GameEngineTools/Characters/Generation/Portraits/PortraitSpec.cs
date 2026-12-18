@@ -59,7 +59,10 @@ namespace GameEngineTools.Characters.Generation.Portraits
         PortraitBiasGuard BiasGuard,
 
         /// <summary>Distinctive marks such as scars, birthmarks or tattoos.</summary>
-        IReadOnlyList<string> DistinctiveMarks);
+        IReadOnlyList<string> DistinctiveMarks,
+
+        /// <summary>Visible reproductive state for the prompt, e.g. "visibly pregnant"; <c>null</c> when there is none.</summary>
+        string? ReproductiveState = null);
 
     // ── Sub-specs ────────────────────────────────────────────────────────────
 

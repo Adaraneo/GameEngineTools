@@ -63,7 +63,8 @@ namespace GameEngineTools.Characters.Generation.Portraits
                 Face: BuildFace(appearance),
                 Expression: BuildExpression(snapshot),
                 BiasGuard: DefaultBiasGuard,
-                DistinctiveMarks: BuildDistinctiveMarks(appearance.DistinctiveMarks));
+                DistinctiveMarks: BuildDistinctiveMarks(appearance.DistinctiveMarks),
+                ReproductiveState: GestationalBody.VisibleStateLabel(snapshot?.Physiology.Pregnancy));
         }
 
         #endregion IPortraitSpecBuilder
