@@ -496,6 +496,10 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double InfantPostNeonatalDeathFraction = 0.035,
         /// <summary>Mortality rate ratio of an infant whose mother has died, applied while it should be nursed: 4.16 in rural Guinea-Bissau (Masmas 2004, PMID 14989448; 2.32 in town); the excess falls mostly on children under 2 years.</summary>
         double OrphanedInfantMortalityRatio = 4.16,
+        /// <summary>Extra energy a pregnant woman needs per 24 real hours in the second trimester (energy expenditure plus deposition), kcal: 350 for normal-BMI women (Butte, Wong, Treuth et al. 2004, doi:10.1093/ajcn/79.6.1078; the first trimester is negligible); the weight gained is not modelled, the energy leaves her reserve.</summary>
+        double PregnancySecondTrimesterKcalPerDay = 350.0,
+        /// <summary>Extra energy a pregnant woman needs per 24 real hours in the third trimester, kcal: 500 for normal-BMI women (Butte 2004, doi:10.1093/ajcn/79.6.1078).</summary>
+        double PregnancyThirdTrimesterKcalPerDay = 500.0,
         /// <summary>Height in cm used when the context does not give one. Pick.</summary>
         double ReferenceHeightCm = 170.0,
         /// <summary>Body-fat fraction used when the context does not give one. Pick.</summary>

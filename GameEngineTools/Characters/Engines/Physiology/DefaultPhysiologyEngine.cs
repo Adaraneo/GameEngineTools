@@ -400,7 +400,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
             }
             else
             {
-                s = AdvanceEnergyReserve(s, ctx, action, h, hoursPerYear);
+                s = AdvanceEnergyReserve(s, ctx, action, h, hoursPerYear, now);
             }
 
             // The lactation flag lapses a day after the last milk, so a mother whose child has died or been weaned recovers her fertility.
@@ -860,7 +860,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>
         /// Moves the fat and fat-free stores by this tick's energy balance (what the gut absorbs against what the action spends), setting them from the body on the first tick.
         /// </summary>
-        private PhysiologyState AdvanceEnergyReserve(PhysiologyState s, IHumanContext ctx, string? action, double h, double hoursPerYear)
+        private PhysiologyState AdvanceEnergyReserve(PhysiologyState s, IHumanContext ctx, string? action, double h, double hoursPerYear, WDateTime now)
         {
             var cfg = BodyConfig;
             var reserve = s.EnergyReserve ?? EnergyMath.Initial(
@@ -871,7 +871,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
             var heightCm = ctx.HeightCm > 0.0 ? ctx.HeightCm : cfg.ReferenceHeightCm;
             var ageYears = s.Aging?.AgeYears ?? 30.0;
             var resting = EnergyMath.RestingKcal(reserve, h, heightCm, ageYears, _biology == SexBiology.Female, cfg);
-            var spent = resting * EnergyMath.EffectiveMet(reserve, action, cfg);
+            var spent = resting * EnergyMath.EffectiveMet(reserve, action, cfg) + InfantMath.PregnancyKcal(s.Pregnancy, now.Date, h, cfg);
             var absorbed = Math.Min(Math.Max(0.0, s.GutKcal), Math.Max(0.0, cfg.EnergyAbsorptionKcalPerHour) * h);
             var advanced = EnergyMath.Apply(reserve, absorbed - spent, cfg);
             var aging = s.Aging is { } a

@@ -184,6 +184,61 @@ namespace EngineTests
             Assert.AreEqual(0, withDeadMother.ReceivedEvents.OfType<MilkFed>().Count());
         }
 
+        [TestMethod]
+        public void PregnancyKcal_FollowsTheTrimesters_AndCostsAboutTheMeasuredTotalOverTheTerm()
+        {
+            var conceived = Now.Date;
+            var pregnancy = new PregnancyState(new HumanId(Guid.NewGuid()), conceived, conceived.AddDays(280));
+
+            Assert.AreEqual(0.0, InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(30), 24.0, Cfg), 1e-9);
+            Assert.AreEqual(350.0, InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(120), 24.0, Cfg), 1e-9);
+            Assert.AreEqual(500.0, InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(220), 24.0, Cfg), 1e-9);
+            Assert.AreEqual(0.0, InfantMath.PregnancyKcal(null, conceived.AddDays(220), 24.0, Cfg), 1e-9);
+
+            var totalMj = 0.0;
+            for (var day = 0; day < 280; day++)
+            {
+                totalMj += InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(day), 24.0, Cfg) * 4.184 / 1000.0;
+            }
+
+            Assert.IsTrue(totalMj is > 300.0 and < 420.0, $"The term must cost about 321 to 418 MJ (Butte 2005, Goldberg 1993), got {totalMj:F0}.");
+        }
+
+        [TestMethod]
+        public void Tick_PregnancyAndNursingCosts_AddUp_OnTheMothersReserve()
+        {
+            var weights = new Dictionary<string, double>();
+            foreach (var (name, pregnant, nursing) in new[] { ("none", false, false), ("pregnant", true, false), ("nursing", false, true), ("both", true, true) })
+            {
+                var mother = BuildEngine(SexBiology.Female, Born.AddDays(-9000), Born);
+                var ctx = BuildContext(SexBiology.Female, new ZeroRandom(), mass: 60.0, fat: 0.25);
+                var pregnancy = new PregnancyState(new HumanId(Guid.NewGuid()), Born.AddDays(-220), Born.AddDays(60));
+                mother.RestoreState(mother.State with
+                {
+                    Pregnancy = pregnant ? pregnancy : null,
+                    Postpartum = nursing ? new PostpartumState(60, PostpartumPhase.FullRecovery) : null
+                });
+
+                for (var hour = 0; hour < 24 * 10; hour++)
+                {
+                    var at = Now + WTimeSpan.FromHours(hour);
+                    if (nursing)
+                    {
+                        mother.Handle(new LactationCost(at, ctx.Id, new HumanId(Guid.NewGuid()), InfantMath.MilkKcal(1.0, Cfg)), ctx, new Collector());
+                    }
+
+                    mother.Tick(at, WTimeSpan.FromHours(1), ctx, new Collector());
+                }
+
+                weights[name] = EnergyMath.WeightKg(mother.State.EnergyReserve!);
+            }
+
+            Assert.IsTrue(weights["pregnant"] < weights["none"] && weights["nursing"] < weights["none"], "Each cost must take energy off the mother.");
+            var pregnantLoss = weights["none"] - weights["pregnant"];
+            var nursingLoss = weights["none"] - weights["nursing"];
+            Assert.AreEqual(pregnantLoss + nursingLoss, weights["none"] - weights["both"], 0.15 * (pregnantLoss + nursingLoss), "The two costs must add up.");
+        }
+
         private static (DefaultSceneOrchestrator Orchestrator, DefaultLocationService Locations) BuildScene()
         {
             var locations = new DefaultLocationService();
