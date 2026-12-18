@@ -183,6 +183,18 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void Expenditure_AtTheMinnesotaEndBody_FallsToAboutTheMeasuredRestingRatio()
+        {
+            // Hargrove 2008 Table 1: fat 9.84 to 3.04 kg, fat-free 59.55 to 49.53 kg, REE 1608 to 994 kcal/day; the reference fat has slipped only a little.
+            var start = new EnergyReserveState(9.84, 59.55, 9.84);
+            var end = new EnergyReserveState(3.04, 49.53, 9.3);
+
+            var ratio = EnergyMath.ExpenditureKcal(end, null, 24.0, 178.8, 25.5, false, Cfg) / EnergyMath.ExpenditureKcal(start, null, 24.0, 178.8, 25.5, false, Cfg);
+
+            Assert.AreEqual(994.5 / 1608.5, ratio, 0.03, "The end expenditure must be near the measured 62 percent of the start.");
+        }
+
+        [TestMethod]
         public void EnergyTotals_KeepTheEatenAbsorbedAndSpentEnergyApart()
         {
             var engine = BuildEngine();
