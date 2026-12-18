@@ -2735,6 +2735,10 @@
       {
         "name": "SpentKcalTotal",
         "type": "number"
+      },
+      {
+        "name": "RestingKcalTotal",
+        "type": "number"
       }
     ]
   },

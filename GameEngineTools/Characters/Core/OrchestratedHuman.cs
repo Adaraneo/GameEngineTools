@@ -830,7 +830,7 @@ namespace GameEngineTools.Characters.Core
                     s.Physiology.Aging?.BoneDensity ?? 1,
                     s.Physiology.EnergyReserve?.FatKg ?? 0, s.Physiology.EnergyReserve?.LeanKg ?? 0,
                     s.Physiology.EnergyReserve is { } reserve ? EnergyMath.Bmi(reserve, _ctx.HeightCm) : 0,
-                    s.Physiology.GutKcal, s.Physiology.EatenKcalTotal, s.Physiology.AbsorbedKcalTotal, s.Physiology.SpentKcalTotal);
+                    s.Physiology.GutKcal, s.Physiology.EatenKcalTotal, s.Physiology.AbsorbedKcalTotal, s.Physiology.SpentKcalTotal, s.Physiology.RestingKcalTotal);
 
                 // Only log the cycle while it is active — logging Phase:Paused every tick for
                 // males/menopausal/pregnant characters is pure noise (and would draw spurious

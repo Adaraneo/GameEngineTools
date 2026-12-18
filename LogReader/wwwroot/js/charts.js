@@ -1173,7 +1173,8 @@ export function renderDailyEnergyChart(canvasId, physioSnaps) {
     const eaten = d.last.eatenKcalTotal - base.eatenKcalTotal;
     const absorbed = d.last.absorbedKcalTotal - base.absorbedKcalTotal;
     const spent = d.last.spentKcalTotal - base.spentKcalTotal;
-    return { day: d.day, eaten, absorbed, spent, balance: absorbed - spent, gut: d.last.gutKcal };
+    const resting = (d.last.restingKcalTotal ?? 0) - (base.restingKcalTotal ?? 0);
+    return { day: d.day, eaten, absorbed, spent, resting, activity: spent - resting, balance: absorbed - spent, gut: d.last.gutKcal };
   });
   const line = (label, key, color) => ({
     label, data: rows.map(r => r[key]), borderColor: color, backgroundColor: color.replace('1)', '0.08)'),
@@ -1185,6 +1186,8 @@ export function renderDailyEnergyChart(canvasId, physioSnaps) {
       line('Eaten kcal/day',    'eaten',    'hsla(38,70%,48%,1)'),
       line('Absorbed kcal/day', 'absorbed', 'hsla(140,45%,40%,1)'),
       line('Spent kcal/day',    'spent',    'hsla(0,60%,45%,1)'),
+      line('Resting kcal/day',  'resting',  'hsla(270,30%,50%,1)'),
+      line('Activity kcal/day', 'activity', 'hsla(20,60%,45%,1)'),
       line('Balance kcal/day',  'balance',  'hsla(205,35%,50%,1)'),
       line('Gut kcal',          'gut',      'hsla(0,0%,55%,1)'),
     ]},
