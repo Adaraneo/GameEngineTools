@@ -800,7 +800,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
                         var cause = NaturalMortalityCalculator.ResolveCause(s, ageYears, BodyConfig, starvationRisk);
                         using (_log.BeginCharacterScope(ctx.Id.Value, nameof(DefaultPhysiologyEngine)))
                         {
-                            _log.NaturalDeathOccurred(ctx.Id.Value.ToString(), cause.ToString(), ageYears, risk);
+                            _log.NaturalDeathOccurred(ctx.Id.Value.ToString(), cause.ToString(), ageYears, risk,
+                                s.EnergyReserve is { } deathReserve ? EnergyMath.Bmi(deathReserve, bodyHeightCm) : 0.0, starvationRisk);
                         }
                         State = s with { Status = StatusType.Dead };
                         outbox.Add(new CharacterDied(now, ctx.Id, cause));

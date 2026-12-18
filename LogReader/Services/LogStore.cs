@@ -171,15 +171,17 @@ public sealed partial class LogStore
     {
         var d = Cache.Get<PhysioData>("physio-full:" + id);
         if (d != null) return d;
-        var cold = new HashSet<int>(EventIds.Physio.Concat(EventIds.Obj));
+        var cold = new HashSet<int>(EventIds.Physio.Concat(EventIds.Obj)) { 5200 };
         var raw = Files.ReadSnapshotEntries(id, e => cold.Contains(e.EventId ?? -1));
         d = new PhysioData();
+        var tally = new EnergyByActionTally(d.EnergyByAction);
         foreach (var e in raw)
         {
             var eid = e.EventId ?? -1;
             switch (eid)
             {
-                case 5000: Add(SnapshotParsers.ParsePhysiology(e), d.Snapshots); break;
+                case 5000: { var ph = SnapshotParsers.ParsePhysiology(e); Add(ph, d.Snapshots); tally.FeedPhysiology(ph); break; }
+                case 5200: tally.FeedBehavior(SnapshotParsers.ParseBehavior(e)); break;
                 case 5001: Add(SleepParsers.ParsePhysioCycle(e), d.Cycle); break;
                 case 5002:
                     if (SleepParsers.ParsePhysioSleepEnded(e) is { } se)

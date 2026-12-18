@@ -24,6 +24,7 @@ public static class SnapshotParsers
     private static readonly Regex MoodShiftRe = Js.Re($@"MoodBaseline\s*([\d.,]+){Arr}([\d.,]+)\s*\(Δ=([\d.+\-,]+)\)");
     private static readonly Regex AllostaticRe = Js.Re($@"AllostaticLoad\s+crossed\s+([\d.,]+):\s*([\d.,]+){Arr}([\d.,]+)\s*\(cortisol=([\d.,]+)\)");
     private static readonly Regex DeathRe = Js.Re(@"died of (\w+) at age (\d+) \(risk\/h=([\d.,]+)\)");
+    private static readonly Regex DeathTailRe = Js.Re(@"Bmi:([\d.,]+)\s+StarveRisk:([\d.,]+)");
     private static readonly Regex ValuesSnapRe = Js.Re(@"Ben:([\d.,]+)\s+Uni:([\d.,]+)\s+SelfDir:([\d.,]+)\s+Stim:([\d.,]+)\s+Hed:([\d.,]+)\s+Ach:([\d.,]+)\s+Pow:([\d.,]+)\s+Sec:([\d.,]+)\s+Conf:([\d.,]+)\s+Trad:([\d.,]+)\s+\|\s+base\s+Ben:([\d.,]+)\s+Uni:([\d.,]+)\s+SelfDir:([\d.,]+)\s+Stim:([\d.,]+)\s+Hed:([\d.,]+)\s+Ach:([\d.,]+)\s+Pow:([\d.,]+)\s+Sec:([\d.,]+)\s+Conf:([\d.,]+)\s+Trad:([\d.,]+)");
     private static readonly Regex OtherParentRe = Js.Re(@"otherParent=([0-9a-f-]+)");
     private static readonly Regex ResultRe = Js.Re(@"result=(\w+)");
@@ -58,7 +59,8 @@ public static class SnapshotParsers
                 ("protein", "Protein"), ("bloodGlucose", "Glucose"), ("greyFraction", "Grey"), ("wrinkleScore", "Wrinkle"),
                 ("hairDensity", "HairDensity"), ("muscleMass", "Muscle"), ("boneDensity", "Bone"),
                 ("fatKg", "FatKg"), ("leanKg", "LeanKg"), ("bmi", "Bmi"), ("gutKcal", "GutKcal"),
-                ("eatenKcalTotal", "EatenKcalTotal"), ("absorbedKcalTotal", "AbsorbedKcalTotal"), ("spentKcalTotal", "SpentKcalTotal"), ("restingKcalTotal", "RestingKcalTotal"));
+                ("eatenKcalTotal", "EatenKcalTotal"), ("absorbedKcalTotal", "AbsorbedKcalTotal"), ("spentKcalTotal", "SpentKcalTotal"), ("restingKcalTotal", "RestingKcalTotal"),
+                ("fatReferenceKg", "FatReferenceKg"), ("starvationRiskPerHour", "StarvationRiskPerHour"), ("ageYears", "AgeYears"));
         var m = Js.Match(e.Message, PhysioRe);
         return m == null ? null : FromMatch(e, m, "energy", "hunger", "thirst", "pain", "sleepDebt", "temp", "immune");
     }
@@ -290,17 +292,19 @@ public static class SnapshotParsers
     public static JsonObject? ParseNaturalDeath(LogEntry e)
     {
         if (e.EventId != 5007) return null;
-        string? cause; double? age, risk;
-        if (e.Payload is { } p) { cause = p.S("Cause"); age = Js.ToInt(p.Get("Age")); risk = Js.Num(p.Get("Risk")); }
+        string? cause; double? age, risk, bmi = null, starveRisk = null;
+        if (e.Payload is { } p) { cause = p.S("Cause"); age = Js.ToInt(p.Get("Age")); risk = Js.Num(p.Get("Risk")); bmi = Js.Num(p.Get("Bmi")); starveRisk = Js.Num(p.Get("StarvationRiskPerHour")); }
         else
         {
             var m = Js.Match(e.Message, DeathRe);
             if (m == null) return null;
             cause = m[1]; age = m.I(2); risk = m.D(3);
+            var tail = Js.Match(e.Message, DeathTailRe);
+            if (tail != null) { bmi = tail.D(1); starveRisk = tail.D(2); }
         }
         return new JsonObject
         {
-            ["eventId"] = 5007, ["worldTime"] = e.WorldTimeText, ["cause"] = cause, ["age"] = age, ["riskPerHour"] = risk,
+            ["eventId"] = 5007, ["worldTime"] = e.WorldTimeText, ["cause"] = cause, ["age"] = age, ["riskPerHour"] = risk, ["bmi"] = bmi, ["starvationRiskPerHour"] = starveRisk,
             ["icon"] = "\U0001F480", ["label"] = $"Died of {cause} aged {(age == null ? "NaN" : Js.Fmt(age.Value))}", ["level"] = "danger",
         };
     }

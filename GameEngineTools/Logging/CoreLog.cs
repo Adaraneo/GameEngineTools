@@ -33,7 +33,7 @@ namespace GameEngineTools.Logging
         [LoggerMessage(
             EventId = 5000,
             Level = LogLevel.Information,
-            Message = "[PHYSIO] {HumanId} Energy:{Energy:F1} Hunger:{Hunger:F2} Thirst:{Thirst:F2} Pain:{Pain:F1} SleepDebt:{SleepDebt:F1}h Temp:{TempDelta:+0.0;-0.0}°C Immune:{Immune:F1} Allostatic:{Allostatic:F1} Cortisol:{Cortisol:F1} Testo:{Testosterone:F1} Cal:{Calories:F0} VitD:{VitaminD:F0} Iron:{Iron:F0} Prot:{Protein:F0} Gluc:{Glucose:F0} Grey:{Grey:F2} Wrinkle:{Wrinkle:F0} Hair:{HairDensity:F2} Muscle:{Muscle:F2} Bone:{Bone:F2} FatKg:{FatKg:F1} LeanKg:{LeanKg:F1} Bmi:{Bmi:F1} Gut:{GutKcal:F0}kcal Eaten:{EatenKcalTotal:F0} Absorbed:{AbsorbedKcalTotal:F0} Spent:{SpentKcalTotal:F0} Resting:{RestingKcalTotal:F0}")]
+            Message = "[PHYSIO] {HumanId} Energy:{Energy:F1} Hunger:{Hunger:F2} Thirst:{Thirst:F2} Pain:{Pain:F1} SleepDebt:{SleepDebt:F1}h Temp:{TempDelta:+0.0;-0.0}°C Immune:{Immune:F1} Allostatic:{Allostatic:F1} Cortisol:{Cortisol:F1} Testo:{Testosterone:F1} Cal:{Calories:F0} VitD:{VitaminD:F0} Iron:{Iron:F0} Prot:{Protein:F0} Gluc:{Glucose:F0} Grey:{Grey:F4} Wrinkle:{Wrinkle:F2} Hair:{HairDensity:F2} Muscle:{Muscle:F4} Bone:{Bone:F4} FatKg:{FatKg:F1} LeanKg:{LeanKg:F1} Bmi:{Bmi:F1} Gut:{GutKcal:F0}kcal Eaten:{EatenKcalTotal:F0} Absorbed:{AbsorbedKcalTotal:F0} Spent:{SpentKcalTotal:F0} Resting:{RestingKcalTotal:F0} FatRefKg:{FatReferenceKg:F2} StarveRisk:{StarvationRiskPerHour:F5} Age:{AgeYears:F2}")]
         public static partial void PhysiologySnapshot(
             this ILogger logger,
             string HumanId,
@@ -64,7 +64,10 @@ namespace GameEngineTools.Logging
             double EatenKcalTotal,
             double AbsorbedKcalTotal,
             double SpentKcalTotal,
-            double RestingKcalTotal);
+            double RestingKcalTotal,
+            double FatReferenceKg,
+            double StarvationRiskPerHour,
+            double AgeYears);
 
         /// <summary>Current phase of the character's menstrual cycle.</summary>
         [LoggerMessage(
@@ -142,13 +145,15 @@ namespace GameEngineTools.Logging
         [LoggerMessage(
             EventId = 5007,
             Level = LogLevel.Warning,
-            Message = "[PHYSIO/DEATH] {HumanId} died of {Cause} at age {Age} (risk/h={Risk:F5}).")]
+            Message = "[PHYSIO/DEATH] {HumanId} died of {Cause} at age {Age} (risk/h={Risk:F5}) Bmi:{Bmi:F1} StarveRisk:{StarvationRiskPerHour:F5}.")]
         public static partial void NaturalDeathOccurred(
             this ILogger logger,
             string HumanId,
             string Cause,
             int Age,
-            double Risk);
+            double Risk,
+            double Bmi,
+            double StarvationRiskPerHour);
 
         /// <summary>Per-tick hormone snapshot (Estradiol/Progesterone) for characters with an active menstrual cycle.</summary>
         [LoggerMessage(

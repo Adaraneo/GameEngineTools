@@ -62,11 +62,14 @@ public sealed class CharAccumulator
 
     private static readonly string[] ListNames =
     {
-        "physio.snapshots", "physio.sleepEvents", "physio.cycle", "physio.actions", "physio.reproEvents", "physio.hormones", "psych.snapshots", "psych.psychEvents", "psych.selfConcept", "psych.interests", "psych.darkCoreSnapshots", "psych.needAppraisal", "psych.valuesSnapshots", "behav.snapshots", "behav.actions", "behav.habits", "behav.decisions", "behav.plans", "behav.darkCoreEvents", "behav.travelEvents", "behavCandidates", "behavRunning", "behavCooldowns", "schedSysEvts", "mem.encoded", "mem.consolidated", "mem.reconsolidated", "mem.beliefUpdates", "goalEvts", "locContextEvts", "locMoveEvts", "locObjEvts", "schedEvts", "relEdges", "relApplies", "relLogEvts", "int1201Evts", "int1202Evts", "int1203Evts", "intContexts", "intentEvts", "valuesEvts", "dialogueEvts", "objUsedEvts", "objRespawnEvts",
+        "physio.snapshots", "physio.energyByAction", "physio.sleepEvents", "physio.cycle", "physio.actions", "physio.reproEvents", "physio.hormones", "psych.snapshots", "psych.psychEvents", "psych.selfConcept", "psych.interests", "psych.darkCoreSnapshots", "psych.needAppraisal", "psych.valuesSnapshots", "behav.snapshots", "behav.actions", "behav.habits", "behav.decisions", "behav.plans", "behav.darkCoreEvents", "behav.travelEvents", "behavCandidates", "behavRunning", "behavCooldowns", "schedSysEvts", "mem.encoded", "mem.consolidated", "mem.reconsolidated", "mem.beliefUpdates", "goalEvts", "locContextEvts", "locMoveEvts", "locObjEvts", "schedEvts", "relEdges", "relApplies", "relLogEvts", "int1201Evts", "int1202Evts", "int1203Evts", "intContexts", "intentEvts", "valuesEvts", "dialogueEvts", "objUsedEvts", "objRespawnEvts",
     };
 
     // Named lists (names double as the persisted keys).
     private List<JsonObject> PhysioSnapshots => L("physio.snapshots");
+    private List<JsonObject> PhysioEnergyByAction => L("physio.energyByAction");
+    private EnergyByActionTally? _energyTally;
+    private EnergyByActionTally EnergyTally => _energyTally ??= new EnergyByActionTally(PhysioEnergyByAction);
     private List<JsonObject> PhysioSleep => L("physio.sleepEvents");
     private List<JsonObject> PhysioCycle => L("physio.cycle");
     private List<JsonObject> PhysioActions => L("physio.actions");
@@ -139,7 +142,7 @@ public sealed class CharAccumulator
         {
             switch (eid)
             {
-                case 5000: Push(ParsePhysiology(e), PhysioSnapshots); break;
+                case 5000: { var ph = ParsePhysiology(e); Push(ph, PhysioSnapshots); EnergyTally.FeedPhysiology(ph); break; }
                 case 5001: PushR(SleepParsers.ParsePhysioCycle(e), PhysioCycle); break;
                 case 5002:
                     if (SleepParsers.ParsePhysioSleepEnded(e) is { } se)
@@ -182,7 +185,7 @@ public sealed class CharAccumulator
         {
             switch (eid)
             {
-                case 5200: Push(SnapshotParsers.ParseBehavior(e), BehavSnapshots); break;
+                case 5200: { var bh = SnapshotParsers.ParseBehavior(e); Push(bh, BehavSnapshots); EnergyTally.FeedBehavior(bh); break; }
                 case 1000: PushR(BehaviorParsers.ParseCandidate(e), BehavCandidates); break;
                 case 1001: PushR(BehaviorParsers.ParseDecision(e), BehavDecisions); break;
                 case 1002: PushR(BehaviorParsers.ParseRunning(e), BehavRunning); break;
@@ -286,7 +289,7 @@ public sealed class CharAccumulator
         var objUsed = ObjUsed; var objRespawn = ObjRespawn;
         cache.Set("physio-full:" + id, new PhysioData
         {
-            Snapshots = PhysioSnapshots, SleepEvents = PhysioSleep, Cycle = PhysioCycle, Actions = PhysioActions,
+            Snapshots = PhysioSnapshots, EnergyByAction = PhysioEnergyByAction, SleepEvents = PhysioSleep, Cycle = PhysioCycle, Actions = PhysioActions,
             ReproEvents = PhysioRepro, Hormones = PhysioHormones, ObjectUsed = objUsed, ObjectRespawned = objRespawn,
         }, SnapCacheTtlMs);
         cache.Set("psych-full:" + id, new PsychData

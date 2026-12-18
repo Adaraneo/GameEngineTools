@@ -384,7 +384,7 @@
         <!-- Chart 6: Body energy stores -->
         <div class="card mb-3">
           <div class="card-header d-flex align-items-center justify-content-between">
-            <span>Body Energy Stores <span class="text-muted fw-normal small">— fat kg · lean kg · BMI</span></span>
+            <span>Body Energy Stores <span class="text-muted fw-normal small">— fat kg · set point · lean kg · BMI · starvation risk/h</span></span>
             <button class="btn btn-outline-secondary btn-sm" data-reset-zoom="bodyEnergyChart" title="Reset zoom">⟳ Reset</button>
           </div>
           <div class="card-body"><canvas id="bodyEnergyChart"></canvas></div>
@@ -397,6 +397,15 @@
             <button class="btn btn-outline-secondary btn-sm" data-reset-zoom="dailyEnergyChart" title="Reset zoom">⟳ Reset</button>
           </div>
           <div class="card-body"><canvas id="dailyEnergyChart"></canvas></div>
+        </div>
+
+        <!-- Chart 8: Energy by action -->
+        <div class="card mb-3">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <span>Energy by Action <span class="text-muted fw-normal small">— kcal spent per world day, by the plan the character was doing</span></span>
+            <button class="btn btn-outline-secondary btn-sm" data-reset-zoom="energyByActionChart" title="Reset zoom">⟳ Reset</button>
+          </div>
+          <div class="card-body"><canvas id="energyByActionChart"></canvas></div>
         </div>
 
         <!-- Sleep sessions + Actions -->

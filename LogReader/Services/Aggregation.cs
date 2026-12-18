@@ -27,6 +27,7 @@ public sealed class FreqData
 public sealed class PhysioData
 {
     public List<JsonObject> Snapshots { get; set; } = new();
+    public List<JsonObject> EnergyByAction { get; set; } = new();
     public List<JsonObject> SleepEvents { get; set; } = new();
     public List<JsonObject> Cycle { get; set; } = new();
     public List<JsonObject> Actions { get; set; } = new();

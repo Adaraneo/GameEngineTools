@@ -40,6 +40,7 @@ export async function loadPhysiology() {
   charts.renderAgingChart('agingChart', snaps);
   charts.renderBodyEnergyChart('bodyEnergyChart', snaps);
   charts.renderDailyEnergyChart('dailyEnergyChart', snaps);
+  charts.renderEnergyByActionChart('energyByActionChart', data.energyByAction ?? []);
 
   // ── Sleep sessions: quality chart + table ─────────────────────────────────
   const qualWrap = document.getElementById('sleepQualityChartWrap');
@@ -547,6 +548,20 @@ export function renderDeathRecord(containerId, deathEvent) {
   ageRow.appendChild(ageLabel);
   ageRow.appendChild(ageVal);
   container.appendChild(ageRow);
+
+  // BMI and starvation risk per hour at death
+  if (deathEvent.bmi != null) {
+    const bmiRow = mkDiv('mb-3 pb-3 border-bottom');
+    const bmiLabel = document.createElement('span');
+    bmiLabel.className = 'text-muted small';
+    bmiLabel.textContent = 'BMI / Starvation Risk per Hour';
+    const bmiVal = document.createElement('div');
+    bmiVal.className = 'fw-semibold';
+    bmiVal.textContent = deathEvent.bmi.toFixed(1) + ' / ' + ((deathEvent.starvationRiskPerHour ?? 0) * 100).toFixed(4) + '%';
+    bmiRow.appendChild(bmiLabel);
+    bmiRow.appendChild(bmiVal);
+    container.appendChild(bmiRow);
+  }
 
   // Risk per hour
   if (deathEvent.riskPerHour != null) {

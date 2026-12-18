@@ -1141,6 +1141,8 @@ export function renderBodyEnergyChart(canvasId, physioSnaps) {
       line('Fat kg',  'fatKg',  'hsla(38,70%,48%,1)', 'y'),
       line('Lean kg', 'leanKg', 'hsla(0,60%,45%,1)',  'y'),
       line('BMI',     'bmi',    'hsla(205,35%,50%,1)', 'y1'),
+      { ...line('Fat set point kg', 'fatReferenceKg', 'hsla(38,70%,30%,1)', 'y'), borderDash: [6, 4], borderWidth: 1.5 },
+      { ...line('Starvation risk/h', 'starvationRiskPerHour', 'hsla(0,80%,35%,1)', 'y2'), borderWidth: 1.5 },
     ]},
     options: {
       responsive: true,
@@ -1148,6 +1150,7 @@ export function renderBodyEnergyChart(canvasId, physioSnaps) {
       scales: {
         y:  { ...themedScale(), beginAtZero: true, title: { display: true, text: 'kg', color: chartTheme().tick } },
         y1: { ...themedScale(), position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'BMI', color: chartTheme().tick } },
+        y2: { ...themedScale(), position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'starvation risk/h', color: chartTheme().tick } },
       },
     },
   });
@@ -1623,6 +1626,37 @@ export function renderRelationshipPairChart(canvasId, series, markers = []) {
       responsive: true,
       plugins: { ...themedPlugins(), zoom: ZOOM_OPTIONS },
       scales: { y: { ...themedScale(), min: 0, max: 100, title: { display: true, text: '0 – 100', color: chartTheme().tick } } },
+    },
+  });
+}
+
+/** Energy by action (5000 + 5200): kcal spent per world day, stacked by the plan the character was doing (server-side attribution per tick). */
+export function renderEnergyByActionChart(canvasId, rows) {
+  const data = rows ?? [];
+  if (!data.length) { showNoData(canvasId, 'No energy-by-action data (needs PHYSIO 5000 and BEHAV 5200 snapshots; regenerate logs).'); return; }
+  ensureCanvasVisible(canvasId);
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId)?.getContext('2d');
+  if (!ctx) return;
+  const days = [...new Set(data.map(r => r.day))].sort();
+  const actions = [...new Set(data.map(r => r.action))].sort();
+  const datasets = actions.map((action, i) => {
+    const color = `hsla(${Math.round(i * 360 / actions.length)},55%,48%,0.85)`;
+    return {
+      label: action, backgroundColor: color, borderColor: color, borderWidth: 1,
+      data: days.map(day => data.find(r => r.day === day && r.action === action)?.spentKcal ?? 0),
+    };
+  });
+  _charts[canvasId] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: days, datasets },
+    options: {
+      responsive: true,
+      plugins: { ...themedPlugins(), zoom: ZOOM_OPTIONS },
+      scales: {
+        x: { ...themedScale(), stacked: true },
+        y: { ...themedScale(), stacked: true, title: { display: true, text: 'kcal spent', color: chartTheme().tick } },
+      },
     },
   });
 }

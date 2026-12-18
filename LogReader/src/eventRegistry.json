@@ -2739,6 +2739,18 @@
       {
         "name": "RestingKcalTotal",
         "type": "number"
+      },
+      {
+        "name": "FatReferenceKg",
+        "type": "number"
+      },
+      {
+        "name": "StarvationRiskPerHour",
+        "type": "number"
+      },
+      {
+        "name": "AgeYears",
+        "type": "number"
       }
     ]
   },
@@ -2937,6 +2949,14 @@
       },
       {
         "name": "Risk",
+        "type": "number"
+      },
+      {
+        "name": "Bmi",
+        "type": "number"
+      },
+      {
+        "name": "StarvationRiskPerHour",
         "type": "number"
       }
     ]
