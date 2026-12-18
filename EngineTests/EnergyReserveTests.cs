@@ -183,15 +183,27 @@ namespace EngineTests
         }
 
         [TestMethod]
-        public void Expenditure_AtTheMinnesotaEndBody_FallsToAboutTheMeasuredRestingRatio()
+        public void RestingEnergy_AtTheMinnesotaEndBody_FallsToAboutTheMeasuredRatio()
         {
             // Hargrove 2008 Table 1: fat 9.84 to 3.04 kg, fat-free 59.55 to 49.53 kg, REE 1608 to 994 kcal/day; the reference fat has slipped only a little.
             var start = new EnergyReserveState(9.84, 59.55, 9.84);
             var end = new EnergyReserveState(3.04, 49.53, 9.3);
 
-            var ratio = EnergyMath.ExpenditureKcal(end, null, 24.0, 178.8, 25.5, false, Cfg) / EnergyMath.ExpenditureKcal(start, null, 24.0, 178.8, 25.5, false, Cfg);
+            var ratio = EnergyMath.RestingKcal(end, 24.0, 178.8, 25.5, false, Cfg) / EnergyMath.RestingKcal(start, 24.0, 178.8, 25.5, false, Cfg);
 
-            Assert.AreEqual(994.5 / 1608.5, ratio, 0.03, "The end expenditure must be near the measured 62 percent of the start.");
+            Assert.AreEqual(994.5 / 1608.5, ratio, 0.03, "The end resting energy must be near the measured 62 percent of the start.");
+        }
+
+        [TestMethod]
+        public void EffectiveMet_CutsOnlyTheCostAboveRest_AsTheFatIsDepleted()
+        {
+            var fed = new EnergyReserveState(14.0, 56.0, 14.0);
+            var empty = new EnergyReserveState(0.0, 56.0, 14.0);
+
+            Assert.AreEqual(Cfg.AwakeBaselineMet, EnergyMath.EffectiveMet(fed, null, Cfg), 1e-9, "A body at its reference fat is not cut.");
+            Assert.AreEqual(1.0 + (Cfg.AwakeBaselineMet - 1.0) * (1.0 - Cfg.StarvationActivityReductionMax), EnergyMath.EffectiveMet(empty, null, Cfg), 1e-9, "With the fat gone the cost above rest is cut by the maximum.");
+            Assert.AreEqual(Cfg.SleepEnergyFactor, EnergyMath.EffectiveMet(empty, Sleep, Cfg), 1e-9, "Sleep is below rest and is not cut.");
+            Assert.IsTrue(EnergyMath.EffectiveMet(empty, Plough, Cfg) < Cfg.PloughMet, "Field labour gets cheaper for a starving body.");
         }
 
         [TestMethod]

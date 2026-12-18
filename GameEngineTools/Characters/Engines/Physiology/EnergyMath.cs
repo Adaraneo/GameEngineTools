@@ -46,9 +46,17 @@ namespace GameEngineTools.Characters.Engines.Physiology
 
         /// <summary>1 for a body whose fat is at its reference, falling to 1 minus the configured maximum as the fat is depleted (direction after Dulloo and Jacquet 1998, magnitude a pick).</summary>
         internal static double Adaptation(EnergyReserveState r, PhysiologyConfig cfg)
+            => 1.0 - cfg.StarvationBmrAdaptationMax * Depletion(r);
+
+        /// <summary>How much of its reference fat the body has lost, 0 to 1.</summary>
+        internal static double Depletion(EnergyReserveState r)
+            => r.FatReferenceKg > 0.0 ? Math.Clamp(1.0 - r.FatKg / r.FatReferenceKg, 0.0, 1.0) : 0.0;
+
+        /// <summary>The action's MET with the cost above rest reduced as the fat is depleted (a starving body moves less and more cheaply); rest and sleep are not reduced.</summary>
+        internal static double EffectiveMet(EnergyReserveState r, string? action, PhysiologyConfig cfg)
         {
-            var depletion = r.FatReferenceKg > 0.0 ? Math.Clamp(1.0 - r.FatKg / r.FatReferenceKg, 0.0, 1.0) : 0.0;
-            return 1.0 - cfg.StarvationBmrAdaptationMax * depletion;
+            var met = MetOf(action, cfg);
+            return met <= 1.0 ? met : 1.0 + (met - 1.0) * (1.0 - cfg.StarvationActivityReductionMax * Depletion(r));
         }
 
         /// <summary>Energy cost of an action in MET (multiples of the resting rate): the task's MET for field labour, the sleep factor asleep, the waking baseline for everything else.</summary>
@@ -68,7 +76,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
 
         /// <summary>Energy spent in kcal over the given hours doing the action.</summary>
         internal static double ExpenditureKcal(EnergyReserveState r, string? action, double hours, double heightCm, double ageYears, bool female, PhysiologyConfig cfg)
-            => RestingKcal(r, hours, heightCm, ageYears, female, cfg) * MetOf(action, cfg);
+            => RestingKcal(r, hours, heightCm, ageYears, female, cfg) * EffectiveMet(r, action, cfg);
 
         /// <summary>
         /// Moves the stores by a net energy (kcal; negative = deficit). Fat and fat-free mass change in the Forbes proportion (Hall 2007, doi:10.1017/S0007114507691946),

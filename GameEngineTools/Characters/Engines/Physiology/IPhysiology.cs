@@ -480,6 +480,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double SleepEnergyFactor = 0.95,
         /// <summary>Largest fall of the expenditure beyond what the lost mass explains, reached when all fat is gone: direction after Dulloo and Jacquet 1998 (Am J Clin Nutr 68:599), magnitude fitted to the Minnesota resting energy expenditure (1608 to 994 kcal/day, Hargrove 2008, doi:10.1186/1476-5918-7-16; one study of lean young men).</summary>
         double StarvationBmrAdaptationMax = 0.45,
+        /// <summary>Largest cut of the energy cost above rest (MET minus 1) when all fat is gone; the Minnesota activity ratio fell from 2.17 to 1.52 under mandated activity (Hargrove 2008, doi:10.1186/1476-5918-7-16) and spontaneous activity fell 45 percent in Biosphere 2 (Weyer 2000, doi:10.1093/ajcn/72.4.946); a conservative pick between these and the mild falls of CALERIE.</summary>
+        double StarvationActivityReductionMax = 0.5,
         /// <summary>Height in cm used when the context does not give one. Pick.</summary>
         double ReferenceHeightCm = 170.0,
         /// <summary>Body-fat fraction used when the context does not give one. Pick.</summary>
