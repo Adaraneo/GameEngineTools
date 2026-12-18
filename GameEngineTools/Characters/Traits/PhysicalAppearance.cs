@@ -186,7 +186,7 @@ namespace GameEngineTools.Characters.Traits
         double WrinkleScore = 0.0,
         string? ClothingStyle = null,
         string? MakeupStyle = null,
-        /// <summary>Mass of the pregnancy at its stage in kg (see <see cref="GestationalBody"/>); already included in <c>WeightKg</c> and <c>Bmi</c>.</summary>
+        /// <summary>Mass of the pregnancy that is not fat at its stage in kg (see <see cref="GestationalBody"/>); already included in <c>WeightKg</c> and <c>Bmi</c>, the fat is in the reserve.</summary>
         double PregnancyMassKg = 0.0,
         /// <summary>Growth of the breast volume in ml over the pre-pregnancy volume (see <see cref="GestationalBody"/>).</summary>
         double BreastVolumeChangeMl = 0.0);

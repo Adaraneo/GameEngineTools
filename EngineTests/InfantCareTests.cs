@@ -191,8 +191,9 @@ namespace EngineTests
             var pregnancy = new PregnancyState(new HumanId(Guid.NewGuid()), conceived, conceived.AddDays(280));
 
             Assert.AreEqual(0.0, InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(30), 24.0, Cfg), 1e-9);
-            Assert.AreEqual(350.0, InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(120), 24.0, Cfg), 1e-9);
-            Assert.AreEqual(500.0, InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(220), 24.0, Cfg), 1e-9);
+            var deposit = GestationalBody.FatGainKg * Cfg.FatEnergyKcalPerKg / (280 * 2.0 / 3.0);
+            Assert.AreEqual(350.0 - deposit, InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(120), 24.0, Cfg), 1e-9);
+            Assert.AreEqual(500.0 - deposit, InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(220), 24.0, Cfg), 1e-9);
             Assert.AreEqual(0.0, InfantMath.PregnancyKcal(null, conceived.AddDays(220), 24.0, Cfg), 1e-9);
 
             var totalMj = 0.0;
@@ -201,7 +202,10 @@ namespace EngineTests
                 totalMj += InfantMath.PregnancyKcal(pregnancy, conceived.AddDays(day), 24.0, Cfg) * 4.184 / 1000.0;
             }
 
-            Assert.IsTrue(totalMj is > 300.0 and < 420.0, $"The term must cost about 321 to 418 MJ (Butte 2005, Goldberg 1993), got {totalMj:F0}.");
+            var depositMj = GestationalBody.FatGainKg * Cfg.FatEnergyKcalPerKg * 4.184 / 1000.0;
+            var requirementMj = 93.0 * (350.0 + 500.0) * 4.184 / 1000.0;
+            Assert.AreEqual(requirementMj - depositMj, totalMj, 0.03 * requirementMj, "The reserve pays the requirement less the fat deposit.");
+            Assert.IsTrue(requirementMj is > 300.0 and < 420.0, $"The requirement must be about 321 to 418 MJ (Butte 2005, Goldberg 1993), got {requirementMj:F0}.");
         }
 
         [TestMethod]
@@ -240,14 +244,44 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void Tick_FedPregnantWoman_DepositsFatInHerReserve_ButAnUnfedOneDoesNot()
+        {
+            var fat = new Dictionary<string, double>();
+            foreach (var (name, pregnant, fed) in new[] { ("none", false, false), ("fed", true, true), ("unfed", true, false) })
+            {
+                var mother = BuildEngine(SexBiology.Female, Born.AddDays(-9000), Born);
+                var ctx = BuildContext(SexBiology.Female, new ZeroRandom(), mass: 60.0, fat: 0.25);
+                mother.RestoreState(mother.State with
+                {
+                    Pregnancy = pregnant ? new PregnancyState(new HumanId(Guid.NewGuid()), Born.AddDays(-220), Born.AddDays(60)) : null
+                });
+
+                for (var hour = 0; hour < 24 * 10; hour++)
+                {
+                    if (fed)
+                    {
+                        mother.RestoreState(mother.State with { GutKcal = mother.State.GutKcal + Cfg.PregnancyThirdTrimesterKcalPerDay / 24.0 });
+                    }
+
+                    mother.Tick(Now + WTimeSpan.FromHours(hour), WTimeSpan.FromHours(1), ctx, new Collector());
+                }
+
+                fat[name] = mother.State.EnergyReserve!.FatKg;
+            }
+
+            Assert.IsTrue(fat["fed"] > fat["none"], "A woman who eats her requirement keeps the fat she deposits.");
+            Assert.IsTrue(fat["unfed"] < fat["none"], "Without food nothing is deposited and the pregnancy costs her reserve.");
+        }
+
+        [TestMethod]
         public void GestationalBody_FollowsTheTermAndTheLactation()
         {
             var conceived = Now.Date;
             PregnancyState At(int day) => new(new HumanId(Guid.NewGuid()), conceived, conceived.AddDays(280), DaysPregnant: day);
 
             Assert.AreEqual(0.0, GestationalBody.PregnancyMassKg(null), 1e-12);
-            Assert.AreEqual(GestationalBody.TermGainKg * GestationalBody.FirstThirdGainShare, GestationalBody.PregnancyMassKg(At(280 / 3)), 0.05);
-            Assert.AreEqual(GestationalBody.TermGainKg, GestationalBody.PregnancyMassKg(At(280)), 1e-9);
+            Assert.AreEqual((GestationalBody.TermGainKg - GestationalBody.FatGainKg) * GestationalBody.FirstThirdGainShare, GestationalBody.PregnancyMassKg(At(280 / 3)), 0.05);
+            Assert.AreEqual(GestationalBody.TermGainKg - GestationalBody.FatGainKg, GestationalBody.PregnancyMassKg(At(280)), 1e-9);
             Assert.IsTrue(GestationalBody.PregnancyMassKg(At(200)) > GestationalBody.PregnancyMassKg(At(100)));
 
             Assert.AreEqual(GestationalBody.PregnancyBreastGrowthMl, GestationalBody.BreastVolumeChangeMl(At(280), null), 1e-9);
@@ -271,7 +305,7 @@ namespace EngineTests
                 hairColor: HairColorNatural.Brown, hairType: HairType.Straight, faceShape: FaceShape.Oval,
                 shoulderBreadthCm: 40, hipBreadthCm: 38, noseProjection: 0.5, lipFullness: 0.5);
             var view = GameEngineTools.Characters.Traits.AppearanceProjector.Compute(appearance, mother.State, SexBiology.Female);
-            Assert.IsTrue(view.PregnancyMassKg > 3.0, $"At day 200 of 280 the pregnancy must weigh several kg, got {view.PregnancyMassKg}.");
+            Assert.IsTrue(view.PregnancyMassKg > 1.5, $"At day 200 of 280 the pregnancy must weigh some kg, got {view.PregnancyMassKg}.");
             Assert.IsTrue(view.BreastVolumeChangeMl > 80.0);
 
             var without = GameEngineTools.Characters.Traits.AppearanceProjector.Compute(appearance, mother.State with { Pregnancy = null }, SexBiology.Female);

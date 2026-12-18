@@ -4,6 +4,7 @@
 namespace GameEngineTools.Characters.Engines.Physiology
 {
     using System;
+    using GameEngineTools.Characters.Traits;
     using GameEngineTools.World.Core.Time;
     using GameEngineTools.World.Utils.Time;
 
@@ -31,7 +32,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
             return orphaned ? risk * cfg.OrphanedInfantMortalityRatio : risk;
         }
 
-        /// <summary>Extra energy a pregnancy costs over <paramref name="hours"/> world hours: nothing in the first third of the term, then the second- and third-trimester rates (per 24 real hours).</summary>
+        /// <summary>Energy a pregnancy takes from the reserve over <paramref name="hours"/> world hours: the second- and third-trimester requirement (per 24 real hours) less the fat she deposits, which a fed woman keeps; nothing in the first third.</summary>
         internal static double PregnancyKcal(PregnancyState? pregnancy, WDateOnly today, double hours, PhysiologyConfig cfg)
         {
             if (pregnancy is null)
@@ -46,8 +47,14 @@ namespace GameEngineTools.Characters.Engines.Physiology
             }
 
             var share = pregnancy.ConceivedOn.DaysUntil(today) / (double)term;
-            var perDay = share < 1.0 / 3.0 ? 0.0 : share < 2.0 / 3.0 ? cfg.PregnancySecondTrimesterKcalPerDay : cfg.PregnancyThirdTrimesterKcalPerDay;
-            return perDay * hours / 24.0;
+            var requirement = share < 1.0 / 3.0 ? 0.0 : share < 2.0 / 3.0 ? cfg.PregnancySecondTrimesterKcalPerDay : cfg.PregnancyThirdTrimesterKcalPerDay;
+            if (requirement <= 0.0)
+            {
+                return 0.0;
+            }
+
+            var depositPerDay = GestationalBody.FatGainKg * cfg.FatEnergyKcalPerKg / (term * 2.0 / 3.0);
+            return Math.Max(0.0, requirement - depositPerDay) * hours / 24.0;
         }
 
         /// <summary>Energy of the milk an infant asks for over <paramref name="hours"/> world hours (the rate is per 24 real hours).</summary>
