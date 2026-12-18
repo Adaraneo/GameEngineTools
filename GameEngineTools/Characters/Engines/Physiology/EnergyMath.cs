@@ -62,12 +62,13 @@ namespace GameEngineTools.Characters.Engines.Physiology
             _ => cfg.AwakeBaselineMet
         };
 
+        /// <summary>Resting energy in kcal over the given hours: the basal rate of this body after the starvation adaptation, at 1 MET (what the Minnesota resting expenditure measures).</summary>
+        internal static double RestingKcal(EnergyReserveState r, double hours, double heightCm, double ageYears, bool female, PhysiologyConfig cfg)
+            => BasalKcalPerDay(WeightKg(r), heightCm, ageYears, female) / 24.0 * Adaptation(r, cfg) * hours;
+
         /// <summary>Energy spent in kcal over the given hours doing the action.</summary>
         internal static double ExpenditureKcal(EnergyReserveState r, string? action, double hours, double heightCm, double ageYears, bool female, PhysiologyConfig cfg)
-        {
-            var basalPerHour = BasalKcalPerDay(WeightKg(r), heightCm, ageYears, female) / 24.0 * Adaptation(r, cfg);
-            return basalPerHour * MetOf(action, cfg) * hours;
-        }
+            => RestingKcal(r, hours, heightCm, ageYears, female, cfg) * MetOf(action, cfg);
 
         /// <summary>
         /// Moves the stores by a net energy (kcal; negative = deficit). Fat and fat-free mass change in the Forbes proportion (Hall 2007, doi:10.1017/S0007114507691946),

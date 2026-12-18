@@ -833,7 +833,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
 
             var heightCm = ctx.HeightCm > 0.0 ? ctx.HeightCm : cfg.ReferenceHeightCm;
             var ageYears = s.Aging?.AgeYears ?? 30.0;
-            var spent = EnergyMath.ExpenditureKcal(reserve, action, h, heightCm, ageYears, _biology == SexBiology.Female, cfg);
+            var resting = EnergyMath.RestingKcal(reserve, h, heightCm, ageYears, _biology == SexBiology.Female, cfg);
+            var spent = resting * EnergyMath.MetOf(action, cfg);
             var absorbed = Math.Min(Math.Max(0.0, s.GutKcal), Math.Max(0.0, cfg.EnergyAbsorptionKcalPerHour) * h);
             var advanced = EnergyMath.Apply(reserve, absorbed - spent, cfg);
             var aging = s.Aging is { } a
@@ -845,7 +846,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 Aging = aging,
                 GutKcal = s.GutKcal - absorbed,
                 AbsorbedKcalTotal = s.AbsorbedKcalTotal + absorbed,
-                SpentKcalTotal = s.SpentKcalTotal + spent
+                SpentKcalTotal = s.SpentKcalTotal + spent,
+                RestingKcalTotal = s.RestingKcalTotal + resting
             };
         }
 

@@ -860,7 +860,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Energy the gut has passed to the body since the start, in kcal.</summary>
         double AbsorbedKcalTotal = 0.0,
         /// <summary>Energy the body has spent since the start, in kcal (basal rate, activity and adaptation).</summary>
-        double SpentKcalTotal = 0.0);
+        double SpentKcalTotal = 0.0,
+        /// <summary>Part of the spent energy that is the resting rate (1 MET) since the start, in kcal; what is left of <see cref="SpentKcalTotal"/> is the cost of activity above rest, less the saving of sleep.</summary>
+        double RestingKcalTotal = 0.0);
 
     /// <summary>
     /// The physiology engine — first stage of the per-character tick pipeline. Advances

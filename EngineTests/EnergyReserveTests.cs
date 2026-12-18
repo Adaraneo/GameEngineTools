@@ -208,6 +208,8 @@ namespace EngineTests
             Assert.AreEqual(800.0, engine.State.AbsorbedKcalTotal + engine.State.GutKcal, 1e-6, "What was eaten is either absorbed or still in the gut.");
             Assert.AreEqual(2.0 * Cfg.EnergyAbsorptionKcalPerHour, engine.State.AbsorbedKcalTotal, 1e-6, "Two hours absorb at the configured rate.");
             Assert.IsTrue(engine.State.SpentKcalTotal > 50.0, "The body spends energy every hour.");
+            Assert.IsTrue(engine.State.RestingKcalTotal > 0.0, "The resting part is counted.");
+            Assert.AreEqual(engine.State.SpentKcalTotal, engine.State.RestingKcalTotal * Cfg.AwakeBaselineMet, 1e-6, "An idle awake body spends its resting energy times the waking baseline.");
         }
 
         [TestMethod]
