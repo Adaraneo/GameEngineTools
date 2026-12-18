@@ -48,6 +48,7 @@ namespace WorldMonitor
         public string LastHistoryKey = "";
         public string LastBody = "";
         public double StartWeightKg;
+        public double? LastAbsorbedTotal, LastSpentTotal;
         public List<(int Day, double Stress)> Stress { get; } = new();
     }
 
@@ -66,7 +67,7 @@ namespace WorldMonitor
     public sealed class DayCounters
     {
         public long Total, Private, AtHome, Asleep, AsleepPrivate, Awake, AwakeWithCompany, HungryReadings, ThirstyReadings, Meals, Drinks, Ploughed, Sowed, Reaped, Threshed, Asked, WalkedToTool, WalkedToStorage, WalkedToOwner, WalkedToSupply;
-        public double HungerSum, ThirstSum, WeightSum, GutSum, KcalEaten, MinBmi = double.MaxValue;
+        public double HungerSum, ThirstSum, WeightSum, GutSum, KcalEaten, KcalAbsorbed, KcalSpent, MinBmi = double.MaxValue;
         public long BodyReadings, UnderweightReadings, KcalMeals, KcalUnknown;
     }
 
@@ -227,6 +228,10 @@ namespace WorldMonitor
                     var bmi = weight / (heightM * heightM);
                     bodyDay.WeightSum += weight;
                     bodyDay.GutSum += ph.GutKcal;
+                    bodyDay.KcalAbsorbed += ph.AbsorbedKcalTotal - (person.LastAbsorbedTotal ?? 0.0);
+                    bodyDay.KcalSpent += ph.SpentKcalTotal - (person.LastSpentTotal ?? 0.0);
+                    person.LastAbsorbedTotal = ph.AbsorbedKcalTotal;
+                    person.LastSpentTotal = ph.SpentKcalTotal;
                     bodyDay.MinBmi = Math.Min(bodyDay.MinBmi, bmi);
                     bodyDay.BodyReadings++;
                     if (bmi < 18.5) bodyDay.UnderweightReadings++;

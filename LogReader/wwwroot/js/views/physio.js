@@ -39,6 +39,7 @@ export async function loadPhysiology() {
   charts.renderNutritionChart('nutritionChart', snaps);
   charts.renderAgingChart('agingChart', snaps);
   charts.renderBodyEnergyChart('bodyEnergyChart', snaps);
+  charts.renderDailyEnergyChart('dailyEnergyChart', snaps);
 
   // ── Sleep sessions: quality chart + table ─────────────────────────────────
   const qualWrap = document.getElementById('sleepQualityChartWrap');

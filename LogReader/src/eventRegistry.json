@@ -2723,6 +2723,18 @@
       {
         "name": "GutKcal",
         "type": "number"
+      },
+      {
+        "name": "EatenKcalTotal",
+        "type": "number"
+      },
+      {
+        "name": "AbsorbedKcalTotal",
+        "type": "number"
+      },
+      {
+        "name": "SpentKcalTotal",
+        "type": "number"
       }
     ]
   },

@@ -1153,6 +1153,49 @@ export function renderBodyEnergyChart(canvasId, physioSnaps) {
   });
 }
 
+/** Daily energy flow (5000): kcal per world day eaten, absorbed and spent (differences of the running totals), balance and gut content. */
+export function renderDailyEnergyChart(canvasId, physioSnaps) {
+  const data = (physioSnaps ?? []).filter(s => s.worldTime && s.eatenKcalTotal != null);
+  if (!data.length) { showNoData(canvasId, 'No energy totals in physiology snapshots (regenerate logs).'); return; }
+  ensureCanvasVisible(canvasId);
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId)?.getContext('2d');
+  if (!ctx) return;
+  // First and last snapshot of every world day; a day's flow is last total minus the previous day's last total.
+  const days = [];
+  for (const s of data) {
+    const day = s.worldTime.split('T')[0];
+    const cur = days[days.length - 1];
+    if (cur && cur.day === day) cur.last = s; else days.push({ day, first: s, last: s });
+  }
+  const rows = days.map((d, i) => {
+    const base = i > 0 ? days[i - 1].last : d.first;
+    const eaten = d.last.eatenKcalTotal - base.eatenKcalTotal;
+    const absorbed = d.last.absorbedKcalTotal - base.absorbedKcalTotal;
+    const spent = d.last.spentKcalTotal - base.spentKcalTotal;
+    return { day: d.day, eaten, absorbed, spent, balance: absorbed - spent, gut: d.last.gutKcal };
+  });
+  const line = (label, key, color) => ({
+    label, data: rows.map(r => r[key]), borderColor: color, backgroundColor: color.replace('1)', '0.08)'),
+    borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: true,
+  });
+  _charts[canvasId] = new Chart(ctx, {
+    type: 'line',
+    data: { labels: rows.map(r => r.day), datasets: [
+      line('Eaten kcal/day',    'eaten',    'hsla(38,70%,48%,1)'),
+      line('Absorbed kcal/day', 'absorbed', 'hsla(140,45%,40%,1)'),
+      line('Spent kcal/day',    'spent',    'hsla(0,60%,45%,1)'),
+      line('Balance kcal/day',  'balance',  'hsla(205,35%,50%,1)'),
+      line('Gut kcal',          'gut',      'hsla(0,0%,55%,1)'),
+    ]},
+    options: {
+      responsive: true,
+      plugins: { ...themedPlugins(), zoom: ZOOM_OPTIONS },
+      scales: { y: { ...themedScale(), title: { display: true, text: 'kcal', color: chartTheme().tick } } },
+    },
+  });
+}
+
 // Menstrual cycle phase → faint background tint for the hormone/cycle chart.
 const CYCLE_PHASE_COLORS = {
   Menses:     'hsla(0,70%,55%,0.13)',
