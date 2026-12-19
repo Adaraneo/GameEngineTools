@@ -663,8 +663,11 @@ namespace GameEngineTools.World.Simulation
         /// </summary>
         private void RouteNursing(WDateTime now, IReadOnlyList<IHuman> chars, IReadOnlyList<IHuman> living)
         {
-            var dayIndex = now.Date.DayIndex;
-            FlushToddlerCareDays(dayIndex);
+            if (_toddlerCareDay.Count > 0)
+            {
+                FlushToddlerCareDays(now.Date.DayIndex);
+            }
+
             foreach (var child in living)
             {
                 var milk = 0.0;
@@ -729,7 +732,7 @@ namespace GameEngineTools.World.Simulation
 
                 if (toddler)
                 {
-                    TallyToddlerCare(child.Id, caregiver, mother is not null, dayIndex, milk, food, water);
+                    TallyToddlerCare(child.Id, caregiver, mother is not null, now.Date.DayIndex, milk, food, water);
                 }
 
                 if (food > 0.0 || water > 0.0)
