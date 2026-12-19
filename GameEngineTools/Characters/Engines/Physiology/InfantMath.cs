@@ -4,6 +4,8 @@
 namespace GameEngineTools.Characters.Engines.Physiology
 {
     using System;
+    using GameEngineTools.Characters.Core;
+    using GameEngineTools.Characters.Generation;
     using GameEngineTools.Characters.Traits;
     using GameEngineTools.World.Core.Time;
     using GameEngineTools.World.Utils.Time;
@@ -114,9 +116,13 @@ namespace GameEngineTools.Characters.Engines.Physiology
         }
 
         /// <summary>The care a weaned child asks for over <paramref name="hours"/> world hours: its milk, the food that makes up the rest of its energy, and water when it is thirsty (at most what the stomach empties in that time).</summary>
-        internal static (double MilkKcal, double FoodKcal, double WaterL) ToddlerCare(double ageDays, double hours, PhysiologyState state, PhysiologyConfig cfg)
+        internal static (double MilkKcal, double FoodKcal, double WaterL) ToddlerCare(double ageDays, double ageWorldYears, double hours, PhysiologyState state, SexBiology sex, double weightKg, PhysiologyConfig cfg)
         {
-            var total = ToddlerEnergyKcalPerDay(ageDays, cfg) * hours / 24.0;
+            // Up to 24 months the curve between nursing and the Butte value; from there the requirement follows the child's own weight and weight gain (Torun 2005).
+            var perDay = ageDays < cfg.ToddlerEnergyDays
+                ? ToddlerEnergyKcalPerDay(ageDays, cfg)
+                : ChildEnergyMath.RequirementKcalPerDay(sex, weightKg, ageWorldYears, GrowthReference.WeightGainGramsPerDay(sex, ageWorldYears));
+            var total = perDay * hours / 24.0;
             var milk = Math.Min(ToddlerMilkKcalPerDay(ageDays, cfg) * hours / 24.0, total);
             var water = state.Thirst >= cfg.ToddlerAsksForWaterThirst
                 ? Math.Min(Math.Max(0.0, state.WaterDeficitL - state.GutWaterL), cfg.WaterGastricEmptyingLitresPerHour * hours)

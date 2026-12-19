@@ -500,8 +500,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double WeaningEndDays = 730.0,
         /// <summary>Thirst (0 to 100) from which a toddler asks its caregiver for water; pick.</summary>
         double ToddlerAsksForWaterThirst = 10.0,
-        /// <summary>Age in years below which a child is not run through the adult energy reserve (no hunger, no starvation death) until child food exists; labelled not modelled. Weaning ends at about 3 years in Tsutaya 2014 (doi:10.1002/ajpa.22454).</summary>
-        double ProtectedInfantYears = 3.0,
+        /// <summary>Age in years up to which a child is fully cared for (variant A, abstract food and water from its caregiver; no reserve, no hunger, no starvation death) and after which it is run through the adult energy reserve; a pick, to be replaced by a falling share once children act for themselves.</summary>
+        double ChildDependencyYears = 12.0,
         /// <summary>Length of the neonatal period in world days.</summary>
         double InfantNeonatalDays = 28.0,
         /// <summary>Share of live births that die in the neonatal period: 51.1 per 1000 among the Tsimane (Gurven 2012, doi:10.1016/j.socscimed.2012.09.030).</summary>

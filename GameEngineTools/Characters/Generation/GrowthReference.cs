@@ -36,9 +36,28 @@ namespace GameEngineTools.Characters.Generation
         public static double BmiZ(SexBiology sex, double ageYears, double bmi)
             => Blend(sex, BmiBoys.Value, BmiGirls.Value, table => table.ZOf(Days(ageYears), bmi));
 
+        /// <summary>Weight gain of the median child at the age in grams per day: the centred difference of the median weight (median BMI times median height squared) over half a year.</summary>
+        public static double WeightGainGramsPerDay(SexBiology sex, double ageYears)
+        {
+            var from = Math.Max(0.0, ageYears - 0.25);
+            var to = Math.Min(AdultAgeYears, ageYears + 0.25);
+            if (to <= from)
+            {
+                return 0.0;
+            }
+
+            return (MedianWeightKg(sex, to) - MedianWeightKg(sex, from)) * 1000.0 / ((to - from) * ReferenceDaysPerYear);
+        }
+
         /// <summary>Share of the adult z-score a child has at the age: 0.3 at birth rising linearly to 1 at 2 years, a pick (children settle on their own percentile mostly in the first two years).</summary>
         public static double PercentileShare(double ageYears)
             => 0.3 + 0.7 * Math.Clamp(ageYears / 2.0, 0.0, 1.0);
+
+        private static double MedianWeightKg(SexBiology sex, double ageYears)
+        {
+            var height = HeightCm(sex, ageYears, 0.0) / 100.0;
+            return Bmi(sex, ageYears, 0.0) * height * height;
+        }
 
         private static double Days(double ageYears) => ageYears * ReferenceDaysPerYear;
 

@@ -387,9 +387,10 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 BodyTempDelta = Math.Clamp(Approach(s.BodyTempDelta, targetBodyTemp, 0.1 * h), -1.0, 3.5),
                 HeatLoad = heatLoad
             };
-            // A child under ProtectedInfantYears lives on milk and, later, on care that is not modelled: no reserve, no hunger, no starvation death.
+            // A child under ChildDependencyYears lives on milk and then on what its caregiver gives it: no reserve, no hunger, no starvation death.
             var ageDays = now.Date.DayIndex - _birthDate.DayIndex;
-            var protectedInfant = ageDays >= 0 && ageDays / (double)WWorld.Spec.Calendar.DaysInYear(now.Date.Year) < BodyConfig.ProtectedInfantYears;
+            var ageWorldYears = ageDays / (double)WWorld.Spec.Calendar.DaysInYear(now.Date.Year);
+            var protectedInfant = ageDays >= 0 && ageWorldYears < BodyConfig.ChildDependencyYears;
             if (protectedInfant)
             {
                 s = s with { Hunger = 0.0 };
@@ -399,7 +400,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 }
                 else if (ageDays >= BodyConfig.NursingDays)
                 {
-                    var care = InfantMath.ToddlerCare(ageDays, h, s, BodyConfig);
+                    var care = InfantMath.ToddlerCare(ageDays, ageWorldYears, h, s, ctx.Biology, ctx.BodyMassKg > 0.0 ? ctx.BodyMassKg : BodyConfig.BodyMassKg, BodyConfig);
                     outbox.Add(new ToddlerCareRequested(now, ctx.Id, care.MilkKcal, care.FoodKcal, care.WaterL));
                 }
             }
@@ -1098,7 +1099,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                     s = ApplyObjectAffordance(s, oaa);
                     break;
 
-                // Milk counts as eaten and absorbed at once (a child under ProtectedInfantYears has no gut buffer or energy reserve) and its water goes into the stomach like a drink.
+                // Milk counts as eaten and absorbed at once (a child under ChildDependencyYears has no gut buffer or energy reserve) and its water goes into the stomach like a drink.
                 case MilkFed mf when mf.Child == ctx.Id:
                 {
                     var milkGut = s.GutWaterL + mf.Kcal * BodyConfig.MilkMlPerKcal / 1000.0;

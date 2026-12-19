@@ -181,6 +181,37 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void ChildEnergy_FollowsTheTorunEquations()
+        {
+            Assert.AreEqual(1.298 + 0.265 * 12.0 - 0.0011 * 144.0, ChildEnergyMath.TeeMegajoules(SexBiology.Male, 12.0), 1e-9);
+            var girlKcal = ChildEnergyMath.RequirementKcalPerDay(SexBiology.Female, 20.0, 6.0, 0.0);
+            Assert.AreEqual((1.102 + 0.273 * 20.0 - 0.0019 * 400.0) * 1000.0 / 4.184, girlKcal, 1e-6);
+            Assert.AreEqual(girlKcal * 0.93, ChildEnergyMath.RequirementKcalPerDay(SexBiology.Female, 20.0, 1.5, 0.0), 1e-6, "Seven percent lower below 2 years.");
+            Assert.AreEqual(girlKcal + 100.0 * 8.6 / 4.184, ChildEnergyMath.RequirementKcalPerDay(SexBiology.Female, 20.0, 6.0, 100.0), 1e-6, "8.6 kJ per gram gained.");
+            var gain = GameEngineTools.Characters.Generation.GrowthReference.WeightGainGramsPerDay(SexBiology.Male, 5.0);
+            Assert.IsTrue(gain > 3.0 && gain < 12.0, $"A median 5-year-old boy gains a few grams a day, got {gain:F1}.");
+        }
+
+        [TestMethod]
+        public void Tick_ADependentChild_IsCaredForUntilTheDependencyAge_ThenRunThroughTheAdultReserve()
+        {
+            var daysInYear = WWorld.Spec.Calendar.DaysInYear(Now.Date.Year);
+            var tenYears = BuildEngine(SexBiology.Female, Born.AddDays(-10 * daysInYear), Born);
+            var thirteenYears = BuildEngine(SexBiology.Female, Born.AddDays(-13 * daysInYear), Born);
+            var outbox = new Collector();
+
+            tenYears.Tick(Now, WTimeSpan.FromHours(2), BuildContext(SexBiology.Female, new ZeroRandom(), mass: 32.0, fat: 0.2), outbox);
+            thirteenYears.Tick(Now, WTimeSpan.FromHours(2), BuildContext(SexBiology.Female, new ZeroRandom(), mass: 45.0, fat: 0.2), new Collector());
+
+            var request = outbox.Events.OfType<ToddlerCareRequested>().Single();
+            Assert.AreEqual(0.0, request.MilkKcal, 1e-12);
+            var gain = GameEngineTools.Characters.Generation.GrowthReference.WeightGainGramsPerDay(SexBiology.Female, 10.0);
+            Assert.AreEqual(ChildEnergyMath.RequirementKcalPerDay(SexBiology.Female, 32.0, 10.0, gain) * 2.0 / 24.0, request.FoodKcal, 1.0);
+            Assert.IsNull(tenYears.State.EnergyReserve, "A child under the dependency age has no reserve of its own.");
+            Assert.IsNotNull(thirteenYears.State.EnergyReserve, "Past the dependency age the adult reserve takes over.");
+        }
+
+        [TestMethod]
         public void Handle_CareFed_CountsAsEatenAndPutsItsWaterInTheStomach()
         {
             var engine = BuildEngine(SexBiology.Female, Born.AddDays(-400), Born);
