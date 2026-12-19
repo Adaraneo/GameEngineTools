@@ -76,6 +76,56 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Days of fat deposit a woman can owe before the lack of food is not made up later; pick.</summary>
         internal const double FatDepositCatchUpDays = 2.0;
 
+        /// <summary>Total energy a child of <paramref name="ageDays"/> needs per 24 real hours: the milk of nursing up to the end of nursing, then linear to the toddler requirement, then flat.</summary>
+        internal static double ToddlerEnergyKcalPerDay(double ageDays, PhysiologyConfig cfg)
+        {
+            if (ageDays <= cfg.NursingDays)
+            {
+                return cfg.MilkKcalPerDay;
+            }
+
+            if (ageDays >= cfg.ToddlerEnergyDays)
+            {
+                return cfg.ToddlerEnergyKcalPerDay;
+            }
+
+            return Lerp(cfg.MilkKcalPerDay, cfg.ToddlerEnergyKcalPerDay, (ageDays - cfg.NursingDays) / (cfg.ToddlerEnergyDays - cfg.NursingDays));
+        }
+
+        /// <summary>Energy of the milk a child of <paramref name="ageDays"/> still takes per 24 real hours: falls linearly from nursing to the anchor and from the anchor to the end of weaning.</summary>
+        internal static double ToddlerMilkKcalPerDay(double ageDays, PhysiologyConfig cfg)
+        {
+            if (ageDays <= cfg.NursingDays)
+            {
+                return cfg.MilkKcalPerDay;
+            }
+
+            if (ageDays >= cfg.WeaningEndDays)
+            {
+                return 0.0;
+            }
+
+            if (ageDays <= cfg.ToddlerMilkAnchorDays)
+            {
+                return Lerp(cfg.MilkKcalPerDay, cfg.ToddlerMilkKcalAtAnchor, (ageDays - cfg.NursingDays) / (cfg.ToddlerMilkAnchorDays - cfg.NursingDays));
+            }
+
+            return Lerp(cfg.ToddlerMilkKcalAtAnchor, 0.0, (ageDays - cfg.ToddlerMilkAnchorDays) / (cfg.WeaningEndDays - cfg.ToddlerMilkAnchorDays));
+        }
+
+        /// <summary>The care a weaned child asks for over <paramref name="hours"/> world hours: its milk, the food that makes up the rest of its energy, and water when it is thirsty (at most what the stomach empties in that time).</summary>
+        internal static (double MilkKcal, double FoodKcal, double WaterL) ToddlerCare(double ageDays, double hours, PhysiologyState state, PhysiologyConfig cfg)
+        {
+            var total = ToddlerEnergyKcalPerDay(ageDays, cfg) * hours / 24.0;
+            var milk = Math.Min(ToddlerMilkKcalPerDay(ageDays, cfg) * hours / 24.0, total);
+            var water = state.Thirst >= cfg.ToddlerAsksForWaterThirst
+                ? Math.Min(Math.Max(0.0, state.WaterDeficitL - state.GutWaterL), cfg.WaterGastricEmptyingLitresPerHour * hours)
+                : 0.0;
+            return (milk, total - milk, water);
+        }
+
+        private static double Lerp(double from, double to, double t) => from + (to - from) * t;
+
         /// <summary>Energy of the milk an infant asks for over <paramref name="hours"/> world hours (the rate is per 24 real hours).</summary>
         internal static double MilkKcal(double hours, PhysiologyConfig cfg)
             => cfg.MilkKcalPerDay * hours / 24.0;

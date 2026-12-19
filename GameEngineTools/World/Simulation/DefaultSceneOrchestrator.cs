@@ -650,60 +650,105 @@ namespace GameEngineTools.World.Simulation
         #region Nursing
 
         /// <summary>
-        /// Carries each living infant's <see cref="MilkRequested"/> to its mother: she pays the energy and the child is fed and kept at her side,
-        /// or, when she is dead or unknown, the child is told it is an orphan. A request is routed once.
+        /// Carries each living infant's <see cref="MilkRequested"/> and each weaned toddler's <see cref="ToddlerCareRequested"/> to its caregiver: the mother pays the energy of the milk,
+        /// the child is fed and kept at the caregiver's side, or, when none is alive, it is told it is an orphan. A request is routed once.
         /// </summary>
         private void RouteNursing(WDateTime now, IReadOnlyList<IHuman> chars, IReadOnlyList<IHuman> living)
         {
             foreach (var child in living)
             {
-                var requested = 0.0;
+                var milk = 0.0;
+                var food = 0.0;
+                var water = 0.0;
+                var toddler = false;
                 var requestedAt = default(WDateTime);
-                foreach (var request in child.LastOutbox.OfType<MilkRequested>())
+                foreach (var e in child.LastOutbox)
                 {
-                    requested += request.Kcal;
-                    requestedAt = request.OccurredAt;
+                    if (e is MilkRequested request)
+                    {
+                        milk += request.Kcal;
+                        requestedAt = request.OccurredAt;
+                    }
+                    else if (e is ToddlerCareRequested care)
+                    {
+                        milk += care.MilkKcal;
+                        food += care.FoodKcal;
+                        water += care.WaterL;
+                        toddler = true;
+                        requestedAt = care.OccurredAt;
+                    }
                 }
 
-                if (requested <= 0.0 || (_nursedAt.TryGetValue(child.Id, out var lastAt) && lastAt == requestedAt))
+                if (milk + food <= 0.0 || (_nursedAt.TryGetValue(child.Id, out var lastAt) && lastAt == requestedAt))
                 {
                     continue;
                 }
 
                 _nursedAt[child.Id] = requestedAt;
-                var mother = FindMother(child, chars);
-                if (mother is null || _dead.Contains(mother.Id))
+                var caregiver = FindCaregiver(child, chars);
+                // A nursing infant needs its mother's milk; only a weaned toddler can be fed by another parent.
+                if (caregiver is null || _dead.Contains(caregiver.Id) || (!toddler && caregiver.Biology != SexBiology.Female))
                 {
-                    _orphanedInfants.Add(child.Id);
-                    child.ReceiveEvent(new InfantOrphaned(now, child.Id));
-                    using (_log.BeginCharacterScope(child.Id.Value, "SceneOrchestrator"))
+                    if (_orphanedInfants.Add(child.Id))
                     {
-                        _log.InfantOrphanRouted(child.Id.Value.ToString(), mother is null ? "MotherUnknown" : "MotherDead", mother?.Id.Value.ToString() ?? "-");
+                        child.ReceiveEvent(new InfantOrphaned(now, child.Id));
+                        using (_log.BeginCharacterScope(child.Id.Value, "SceneOrchestrator"))
+                        {
+                            _log.InfantOrphanRouted(child.Id.Value.ToString(), caregiver is null ? "MotherUnknown" : "MotherDead", caregiver?.Id.Value.ToString() ?? "-");
+                        }
                     }
 
                     continue;
                 }
 
-                child.ReceiveEvent(new MilkFed(now, child.Id, mother.Id, requested));
-                mother.ReceiveEvent(new LactationCost(now, mother.Id, child.Id, requested));
-                KeepWithMother(child, mother);
+                _orphanedInfants.Remove(child.Id);
+
+                // Only a mother who nurses gives milk; another caregiver gives the same energy as food.
+                var mother = caregiver.Biology == SexBiology.Female ? caregiver : null;
+                if (mother is null)
+                {
+                    food += milk;
+                    milk = 0.0;
+                }
+
+                if (milk > 0.0)
+                {
+                    child.ReceiveEvent(new MilkFed(now, child.Id, caregiver.Id, milk));
+                    caregiver.ReceiveEvent(new LactationCost(now, caregiver.Id, child.Id, milk));
+                }
+
+                if (food > 0.0 || water > 0.0)
+                {
+                    child.ReceiveEvent(new CareFed(now, child.Id, caregiver.Id, food, water));
+                }
+
+                KeepWithMother(child, caregiver);
             }
         }
 
-        /// <summary>The living or dead woman the infant holds a child-to-parent edge toward, or <c>null</c> when it has none.</summary>
-        private static IHuman? FindMother(IHuman child, IReadOnlyList<IHuman> chars)
+        /// <summary>The mother (living or dead) the infant holds a child-to-parent edge toward; failing a living one, another living parent; <c>null</c> when it has none.</summary>
+        private IHuman? FindCaregiver(IHuman child, IReadOnlyList<IHuman> chars)
         {
+            IHuman? mother = null;
+            IHuman? other = null;
             foreach (var candidate in chars)
             {
-                if (candidate.Biology == SexBiology.Female
-                    && child.Snapshot.Relationships.Edges.TryGetValue(candidate.Id, out var edge)
-                    && edge.KinRole == KinRole.Child)
+                if (!child.Snapshot.Relationships.Edges.TryGetValue(candidate.Id, out var edge) || edge.KinRole != KinRole.Child)
                 {
-                    return candidate;
+                    continue;
+                }
+
+                if (candidate.Biology == SexBiology.Female)
+                {
+                    mother ??= candidate;
+                }
+                else if (!_dead.Contains(candidate.Id))
+                {
+                    other ??= candidate;
                 }
             }
 
-            return null;
+            return mother is not null && !_dead.Contains(mother.Id) ? mother : other ?? mother;
         }
 
         /// <summary>Places the nursing infant where its mother is (also a newborn born while she was unplaced), unless either is travelling.</summary>

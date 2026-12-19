@@ -488,6 +488,18 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double MilkKcalPerDay = 483.0,
         /// <summary>Millilitres of milk per kcal of it: 818 g/day taken at 3 months (Dewey 1991, PMID 2034486) over 483 kcal/day (Butte 2001); two cohorts, so a pick, and all of the milk counts as water (about 13 percent too much, harmless while intake far exceeds loss).</summary>
         double MilkMlPerKcal = 1.69,
+        /// <summary>Total energy a child needs per 24 real hours at <see cref="ToddlerEnergyDays"/>, kcal: 4.0 MJ per day at 24 months (Butte 2000, doi:10.1093/ajcn/72.5.1246s); the need rises linearly from the milk of nursing, a pick, and stays there to the end of the protected age (the growth model is not built).</summary>
+        double ToddlerEnergyKcalPerDay = 956.0,
+        /// <summary>Age in world days at which a child needs <see cref="ToddlerEnergyKcalPerDay"/>; 24 months of Butte 2000 as 730 days.</summary>
+        double ToddlerEnergyDays = 730.0,
+        /// <summary>Energy of the milk a toddler still takes per 24 real hours at <see cref="ToddlerMilkAnchorDays"/>, kcal: 328 of 1029 kcal per day at a mean of 13.9 months in rural Kenya (Onyango 2002, PMID 12075365); one cohort.</summary>
+        double ToddlerMilkKcalAtAnchor = 328.0,
+        /// <summary>Age in world days of <see cref="ToddlerMilkKcalAtAnchor"/>: 13.9 months of Onyango 2002 as 423 days; the milk falls linearly from nursing to here and from here to <see cref="WeaningEndDays"/> (picks).</summary>
+        double ToddlerMilkAnchorDays = 423.0,
+        /// <summary>Age in world days at which the milk has stopped: 24 months, a pick (breastfeeding is recommended to 2 years; the Australian toddlers at 1 year took 28 percent of energy as breastmilk, Scott 2016, doi:10.3390/nu8080501).</summary>
+        double WeaningEndDays = 730.0,
+        /// <summary>Thirst (0 to 100) from which a toddler asks its caregiver for water; pick.</summary>
+        double ToddlerAsksForWaterThirst = 10.0,
         /// <summary>Age in years below which a child is not run through the adult energy reserve (no hunger, no starvation death) until child food exists; labelled not modelled. Weaning ends at about 3 years in Tsutaya 2014 (doi:10.1002/ajpa.22454).</summary>
         double ProtectedInfantYears = 3.0,
         /// <summary>Length of the neonatal period in world days.</summary>

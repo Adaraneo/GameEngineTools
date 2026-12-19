@@ -156,6 +156,68 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void ToddlerCurves_HitTheirAnchors()
+        {
+            Assert.AreEqual(Cfg.MilkKcalPerDay, InfantMath.ToddlerEnergyKcalPerDay(Cfg.NursingDays, Cfg), 1e-9);
+            Assert.AreEqual(Cfg.ToddlerEnergyKcalPerDay, InfantMath.ToddlerEnergyKcalPerDay(Cfg.ToddlerEnergyDays, Cfg), 1e-9);
+            Assert.AreEqual(Cfg.ToddlerEnergyKcalPerDay, InfantMath.ToddlerEnergyKcalPerDay(1000.0, Cfg), 1e-9);
+            Assert.AreEqual(Cfg.ToddlerMilkKcalAtAnchor, InfantMath.ToddlerMilkKcalPerDay(Cfg.ToddlerMilkAnchorDays, Cfg), 1e-9);
+            Assert.AreEqual(0.0, InfantMath.ToddlerMilkKcalPerDay(Cfg.WeaningEndDays, Cfg), 1e-9);
+            Assert.IsTrue(InfantMath.ToddlerMilkKcalPerDay(300.0, Cfg) < Cfg.MilkKcalPerDay && InfantMath.ToddlerMilkKcalPerDay(300.0, Cfg) > Cfg.ToddlerMilkKcalAtAnchor);
+        }
+
+        [TestMethod]
+        public void Tick_AWeanedToddler_AsksForItsEnergyInMilkAndFood_AndHasNoReserve()
+        {
+            var engine = BuildEngine(SexBiology.Female, Born.AddDays(-400), Born);
+            var outbox = new Collector();
+
+            engine.Tick(Now, WTimeSpan.FromHours(2), BuildContext(SexBiology.Female, new ZeroRandom()), outbox);
+
+            var request = outbox.Events.OfType<ToddlerCareRequested>().Single();
+            Assert.AreEqual(InfantMath.ToddlerEnergyKcalPerDay(400.0, Cfg) * 2.0 / 24.0, request.MilkKcal + request.FoodKcal, 1e-9);
+            Assert.IsTrue(request.FoodKcal > 0.0 && request.MilkKcal > 0.0, "At 400 days it still takes some milk and already needs food.");
+            Assert.IsNull(engine.State.EnergyReserve);
+        }
+
+        [TestMethod]
+        public void Handle_CareFed_CountsAsEatenAndPutsItsWaterInTheStomach()
+        {
+            var engine = BuildEngine(SexBiology.Female, Born.AddDays(-400), Born);
+            var ctx = BuildContext(SexBiology.Female, new ZeroRandom());
+
+            engine.Handle(new CareFed(Now, ctx.Id, new HumanId(Guid.NewGuid()), 60.0, 0.12), ctx, new Collector());
+
+            Assert.AreEqual(60.0, engine.State.EatenKcalTotal, 1e-9);
+            Assert.AreEqual(60.0, engine.State.AbsorbedKcalTotal, 1e-9);
+            Assert.AreEqual(0.12, engine.State.GutWaterL, 1e-9);
+        }
+
+        [TestMethod]
+        public void Tick_AToddlerThatIsGivenTheWaterItAsksFor_StaysOutOfThirst_ButOneWithoutCaregiverDehydrates()
+        {
+            var cared = BuildEngine(SexBiology.Female, Born.AddDays(-400), Born);
+            var alone = BuildEngine(SexBiology.Female, Born.AddDays(-400), Born);
+            var caredCtx = BuildContext(SexBiology.Female, new ZeroRandom());
+            var aloneCtx = BuildContext(SexBiology.Female, new ZeroRandom());
+            var maxCaredThirst = 0.0;
+
+            for (var hour = 1; hour <= 72; hour++)
+            {
+                var at = Now + WTimeSpan.FromHours(hour);
+                var outbox = new Collector();
+                cared.Tick(at, WTimeSpan.FromHours(1), caredCtx, outbox);
+                var request = outbox.Events.OfType<ToddlerCareRequested>().Single();
+                cared.Handle(new CareFed(at, caredCtx.Id, new HumanId(Guid.NewGuid()), request.MilkKcal + request.FoodKcal, request.WaterL), caredCtx, new Collector());
+                alone.Tick(at, WTimeSpan.FromHours(1), aloneCtx, new Collector());
+                maxCaredThirst = Math.Max(maxCaredThirst, cared.State.Thirst);
+            }
+
+            Assert.IsTrue(maxCaredThirst < 40.0, $"A toddler given the water it asks for must not get thirsty (peak {maxCaredThirst:F1}).");
+            Assert.IsTrue(alone.State.Thirst > 90.0, $"A toddler with no caregiver and no water must dehydrate (thirst {alone.State.Thirst:F1}).");
+        }
+
+        [TestMethod]
         public void Handle_LactationCost_TakesTheEnergyFromTheReserve_AndLapsesAfterADay()
         {
             var mother = BuildEngine(SexBiology.Female, Born.AddDays(-9000), Born);

@@ -397,6 +397,11 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 {
                     outbox.Add(new MilkRequested(now, ctx.Id, InfantMath.MilkKcal(h, BodyConfig)));
                 }
+                else if (ageDays >= BodyConfig.NursingDays)
+                {
+                    var care = InfantMath.ToddlerCare(ageDays, h, s, BodyConfig);
+                    outbox.Add(new ToddlerCareRequested(now, ctx.Id, care.MilkKcal, care.FoodKcal, care.WaterL));
+                }
             }
             else
             {
@@ -1104,6 +1109,22 @@ namespace GameEngineTools.Characters.Engines.Physiology
                         WaterDeficitL = WaterMath.Deficit(s, BodyConfig),
                         GutWaterL = milkGut,
                         Thirst = WaterMath.ViewThirst(WaterMath.Deficit(s, BodyConfig), milkGut, BodyConfig)
+                    };
+                }
+
+                    break;
+
+                // Food and water a caregiver gave a toddler: the energy counts as eaten and absorbed at once, the water goes into the stomach.
+                case CareFed cf when cf.Child == ctx.Id:
+                {
+                    var careGut = s.GutWaterL + cf.WaterL;
+                    s = s with
+                    {
+                        EatenKcalTotal = s.EatenKcalTotal + cf.Kcal,
+                        AbsorbedKcalTotal = s.AbsorbedKcalTotal + cf.Kcal,
+                        WaterDeficitL = WaterMath.Deficit(s, BodyConfig),
+                        GutWaterL = careGut,
+                        Thirst = WaterMath.ViewThirst(WaterMath.Deficit(s, BodyConfig), careGut, BodyConfig)
                     };
                 }
 
