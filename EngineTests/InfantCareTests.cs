@@ -159,11 +159,64 @@ namespace EngineTests
         public void ToddlerCurves_HitTheirAnchors()
         {
             Assert.AreEqual(Cfg.MilkKcalPerDay, InfantMath.ToddlerEnergyKcalPerDay(Cfg.NursingDays, Cfg), 1e-9);
+            Assert.AreEqual(992.0, Cfg.ToddlerEnergyKcalPerDay, 1e-9, "Butte 2000: 4.15 MJ per day at 24 months.");
             Assert.AreEqual(Cfg.ToddlerEnergyKcalPerDay, InfantMath.ToddlerEnergyKcalPerDay(Cfg.ToddlerEnergyDays, Cfg), 1e-9);
             Assert.AreEqual(Cfg.ToddlerEnergyKcalPerDay, InfantMath.ToddlerEnergyKcalPerDay(1000.0, Cfg), 1e-9);
             Assert.AreEqual(Cfg.ToddlerMilkKcalAtAnchor, InfantMath.ToddlerMilkKcalPerDay(Cfg.ToddlerMilkAnchorDays, Cfg), 1e-9);
+            Assert.AreEqual(Cfg.ToddlerMilkKcalAtSecondAnchor, InfantMath.ToddlerMilkKcalPerDay(Cfg.ToddlerMilkSecondAnchorDays, Cfg), 1e-9);
             Assert.AreEqual(0.0, InfantMath.ToddlerMilkKcalPerDay(Cfg.WeaningEndDays, Cfg), 1e-9);
+            Assert.AreEqual(0.0, InfantMath.ToddlerMilkKcalPerDay(Cfg.WeaningEndDays + 100.0, Cfg), 1e-9);
             Assert.IsTrue(InfantMath.ToddlerMilkKcalPerDay(300.0, Cfg) < Cfg.MilkKcalPerDay && InfantMath.ToddlerMilkKcalPerDay(300.0, Cfg) > Cfg.ToddlerMilkKcalAtAnchor);
+        }
+
+        [TestMethod]
+        public void ToddlerMilk_FallsMonotonicallyFromNursingToTheEndOfWeaning_AndNeverExceedsTheEnergy()
+        {
+            Assert.AreEqual(1096.0, Cfg.WeaningEndDays, 1e-9, "Weaning ends at 36 months (pick).");
+            var previous = double.MaxValue;
+            for (var day = 0.0; day <= 1200.0; day += 10.0)
+            {
+                var milk = InfantMath.ToddlerMilkKcalPerDay(day, Cfg);
+                Assert.IsTrue(milk <= previous + 1e-9, $"Milk must not rise with age (day {day}).");
+                Assert.IsTrue(milk >= 0.0);
+                previous = milk;
+                if (day < Cfg.ToddlerEnergyDays)
+                {
+                    Assert.IsTrue(milk <= InfantMath.ToddlerEnergyKcalPerDay(day, Cfg) + 1e-9, $"Milk exceeds the total energy at day {day}.");
+                }
+            }
+
+            // At 30 months it is still about 196 kcal; ToddlerCare keeps food = total - milk non-negative at any age.
+            Assert.IsTrue(InfantMath.ToddlerMilkKcalPerDay(913.0, Cfg) > 190.0);
+            foreach (var ageDays in new[] { 200.0, 423.0, 600.0, 730.0, 800.0, 913.0, 1000.0, 1096.0, 1500.0 })
+            {
+                var care = InfantMath.ToddlerCare(ageDays, ageDays / 322.0, 24.0, new PhysiologyState(70, 2, 25, 20, 5, 10, 0, null), SexBiology.Female, 12.0, Cfg);
+                Assert.IsTrue(care.FoodKcal >= 0.0 && care.MilkKcal >= 0.0, $"Negative care at day {ageDays}.");
+            }
+        }
+
+        [TestMethod]
+        public void ToddlerWater_ATwelveKilogramChildIsGivenTheFusch1993Band()
+        {
+            // Fusch 1993 (doi:10.1007/BF02072485): water turnover 64 +/- 21 ml/kg/day at 1-3 years, intake about 87 percent of it (metabolic water the rest).
+            var engine = BuildEngine(SexBiology.Female, Born.AddDays(-800), Born);
+            var ctx = BuildContext(SexBiology.Female, new ZeroRandom(), mass: 12.0, fat: 0.15);
+            var days = 4;
+            var hours = (int)Math.Round(days * (double)WWorld.Spec.HoursPerDay);
+            var givenL = 0.0;
+            for (var hour = 1; hour <= hours; hour++)
+            {
+                var at = Now + WTimeSpan.FromHours(hour);
+                var outbox = new Collector();
+                engine.Tick(at, WTimeSpan.FromHours(1), ctx, outbox);
+                var request = outbox.Events.OfType<ToddlerCareRequested>().Single();
+                engine.Handle(new CareFed(at, ctx.Id, new HumanId(Guid.NewGuid()), request.MilkKcal + request.FoodKcal, request.WaterL), ctx, new Collector());
+                givenL += request.WaterL;
+            }
+
+            var mlPerKgDay = givenL * 1000.0 / 12.0 / days;
+            Console.WriteLine($"Toddler water: {mlPerKgDay:F1} ml/kg per world day ({mlPerKgDay * 12.0 / 1000.0:F2} l/day for 12 kg), awake all day.");
+            Assert.IsTrue(mlPerKgDay >= 64.0 * 0.87 - 21.0 * 0.87 && mlPerKgDay <= 64.0 + 21.0, $"Water {mlPerKgDay:F1} ml/kg/day is outside the Fusch 1993 band.");
         }
 
         [TestMethod]

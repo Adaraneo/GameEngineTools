@@ -488,16 +488,20 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double MilkKcalPerDay = 483.0,
         /// <summary>Millilitres of milk per kcal of it: 818 g/day taken at 3 months (Dewey 1991, PMID 2034486) over 483 kcal/day (Butte 2001); two cohorts, so a pick, and all of the milk counts as water (about 13 percent too much, harmless while intake far exceeds loss).</summary>
         double MilkMlPerKcal = 1.69,
-        /// <summary>Total energy a child needs per 24 real hours at <see cref="ToddlerEnergyDays"/>, kcal: 4.0 MJ per day at 24 months (Butte 2000, doi:10.1093/ajcn/72.5.1246s); the need rises linearly from the milk of nursing, a pick, and stays there to the end of the protected age (the growth model is not built).</summary>
-        double ToddlerEnergyKcalPerDay = 956.0,
+        /// <summary>Total energy a child needs per 24 real hours at <see cref="ToddlerEnergyDays"/>, kcal: 4.15 MJ per day at 24 months (Butte 2000, doi:10.1093/ajcn/72.6.1558, PMID 11101486); the need rises linearly from the milk of nursing, a pick, and stays there to the end of the protected age (the growth model is not built).</summary>
+        double ToddlerEnergyKcalPerDay = 992.0,
         /// <summary>Age in world days at which a child needs <see cref="ToddlerEnergyKcalPerDay"/>; 24 months of Butte 2000 as 730 days.</summary>
         double ToddlerEnergyDays = 730.0,
         /// <summary>Energy of the milk a toddler still takes per 24 real hours at <see cref="ToddlerMilkAnchorDays"/>, kcal: 328 of 1029 kcal per day at a mean of 13.9 months in rural Kenya (Onyango 2002, PMID 12075365); one cohort.</summary>
         double ToddlerMilkKcalAtAnchor = 328.0,
-        /// <summary>Age in world days of <see cref="ToddlerMilkKcalAtAnchor"/>: 13.9 months of Onyango 2002 as 423 days; the milk falls linearly from nursing to here and from here to <see cref="WeaningEndDays"/> (picks).</summary>
+        /// <summary>Age in world days of <see cref="ToddlerMilkKcalAtAnchor"/>: 13.9 months of Onyango 2002 as 423 days; the milk falls linearly from nursing to here, to <see cref="ToddlerMilkSecondAnchorDays"/> and on to <see cref="WeaningEndDays"/> (picks).</summary>
         double ToddlerMilkAnchorDays = 423.0,
-        /// <summary>Age in world days at which the milk has stopped: 24 months, a pick (breastfeeding is recommended to 2 years; the Australian toddlers at 1 year took 28 percent of energy as breastmilk, Scott 2016, doi:10.3390/nu8080501).</summary>
-        double WeaningEndDays = 730.0,
+        /// <summary>Energy of the milk a toddler still takes per 24 real hours at <see cref="ToddlerMilkSecondAnchorDays"/>, kcal: 312 g/day at 24 to 36 months in western Kenya (Onyango 2002, PMID 12075365) times 0.629 kcal/g (346 kcal of 550 g/day, Dewey and Brown 2003) is about 196.</summary>
+        double ToddlerMilkKcalAtSecondAnchor = 196.0,
+        /// <summary>Age in world days of <see cref="ToddlerMilkKcalAtSecondAnchor"/>: 30 months, the middle of the 24 to 36 month band, as 913 days (pick).</summary>
+        double ToddlerMilkSecondAnchorDays = 913.0,
+        /// <summary>Age in world days at which the milk has stopped: 36 months (pick; mean weaning age 29.0 +/- 10.0 months, Sellen 2001, doi:10.1093/jn/131.10.2707). The curve is a population mean; a weaning age per child is a todo item.</summary>
+        double WeaningEndDays = 1096.0,
         /// <summary>Thirst (0 to 100) from which a toddler asks its caregiver for water; pick.</summary>
         double ToddlerAsksForWaterThirst = 10.0,
         /// <summary>Age in years up to which a child is fully cared for (variant A, abstract food and water from its caregiver; no reserve, no hunger, no starvation death) and after which it is run through the adult energy reserve; a pick, to be replaced by a falling share once children act for themselves.</summary>

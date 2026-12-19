@@ -94,7 +94,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
             return Lerp(cfg.MilkKcalPerDay, cfg.ToddlerEnergyKcalPerDay, (ageDays - cfg.NursingDays) / (cfg.ToddlerEnergyDays - cfg.NursingDays));
         }
 
-        /// <summary>Energy of the milk a child of <paramref name="ageDays"/> still takes per 24 real hours: falls linearly from nursing to the anchor and from the anchor to the end of weaning.</summary>
+        /// <summary>Energy of the milk a child of <paramref name="ageDays"/> still takes per 24 real hours: falls linearly from nursing to the anchor and through the two anchors to the end of weaning.</summary>
         internal static double ToddlerMilkKcalPerDay(double ageDays, PhysiologyConfig cfg)
         {
             if (ageDays <= cfg.NursingDays)
@@ -112,7 +112,12 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 return Lerp(cfg.MilkKcalPerDay, cfg.ToddlerMilkKcalAtAnchor, (ageDays - cfg.NursingDays) / (cfg.ToddlerMilkAnchorDays - cfg.NursingDays));
             }
 
-            return Lerp(cfg.ToddlerMilkKcalAtAnchor, 0.0, (ageDays - cfg.ToddlerMilkAnchorDays) / (cfg.WeaningEndDays - cfg.ToddlerMilkAnchorDays));
+            if (ageDays <= cfg.ToddlerMilkSecondAnchorDays)
+            {
+                return Lerp(cfg.ToddlerMilkKcalAtAnchor, cfg.ToddlerMilkKcalAtSecondAnchor, (ageDays - cfg.ToddlerMilkAnchorDays) / (cfg.ToddlerMilkSecondAnchorDays - cfg.ToddlerMilkAnchorDays));
+            }
+
+            return Lerp(cfg.ToddlerMilkKcalAtSecondAnchor, 0.0, (ageDays - cfg.ToddlerMilkSecondAnchorDays) / (cfg.WeaningEndDays - cfg.ToddlerMilkSecondAnchorDays));
         }
 
         /// <summary>The care a weaned child asks for over <paramref name="hours"/> world hours: its milk, the food that makes up the rest of its energy, and water when it is thirsty (at most what the stomach empties in that time).</summary>
