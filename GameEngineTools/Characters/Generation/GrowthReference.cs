@@ -15,6 +15,11 @@ namespace GameEngineTools.Characters.Generation
         /// <summary>Age in years at which the tables end and the adult height of a blueprint is read.</summary>
         public const double AdultAgeYears = 19.0;
 
+        private static readonly (double AgeYears, double Share)[] CanalizationAges =
+        {
+            (0.0, 0.27), (1.0, 0.67), (2.0, 0.75), (3.0, 0.79), (6.0, 1.0)
+        };
+
         private static readonly Lazy<GrowthTable> HeightBoys = new(() => GrowthTable.Load("height", "boys"));
         private static readonly Lazy<GrowthTable> HeightGirls = new(() => GrowthTable.Load("height", "girls"));
         private static readonly Lazy<GrowthTable> BmiBoys = new(() => GrowthTable.Load("bmi", "boys"));
@@ -56,9 +61,26 @@ namespace GameEngineTools.Characters.Generation
             return (MedianWeightKg(sex, to) - MedianWeightKg(sex, from)) * 1000.0 / ((to - from) * ReferenceDaysPerYear);
         }
 
-        /// <summary>Share of the adult z-score a child has at the age: 0.3 at birth rising linearly to 1 at 2 years, a pick (children settle on their own percentile mostly in the first two years).</summary>
+        /// <summary>Share of the adult z-score a child has at the age (expected z = r times the adult z): the correlation of recumbent length with adult height, 0.27 at birth, 0.67 at 1 year, 0.75 at 2 and 0.79 at 3 years (Tanner et al. 1956, Arch Dis Child 31:372, doi:10.1136/adc.31.159.372); from 3 to 6 years it rises linearly to 1 (pick, no source), 1 afterwards so the adult height is unchanged.</summary>
         public static double PercentileShare(double ageYears)
-            => 0.3 + 0.7 * Math.Clamp(ageYears / 2.0, 0.0, 1.0);
+        {
+            if (ageYears <= 0.0)
+            {
+                return CanalizationAges[0].Share;
+            }
+
+            for (var i = 1; i < CanalizationAges.Length; i++)
+            {
+                var (toAge, toShare) = CanalizationAges[i];
+                if (ageYears <= toAge)
+                {
+                    var (fromAge, fromShare) = CanalizationAges[i - 1];
+                    return fromShare + (toShare - fromShare) * (ageYears - fromAge) / (toAge - fromAge);
+                }
+            }
+
+            return 1.0;
+        }
 
         private static double MedianWeightKg(SexBiology sex, double ageYears)
         {

@@ -65,11 +65,27 @@ namespace EngineTests
         }
 
         [TestMethod]
-        public void PercentileShare_RisesFromAFractionToTheWholeInTwoYears()
+        public void PercentileShare_FollowsTannerCorrelationsThenRisesToTheWhole()
         {
-            Assert.AreEqual(0.3, GrowthReference.PercentileShare(0.0), 1e-9);
-            Assert.AreEqual(1.0, GrowthReference.PercentileShare(2.0), 1e-9);
+            Assert.AreEqual(0.27, GrowthReference.PercentileShare(0.0), 1e-9, "Tanner 1956, birth.");
+            Assert.AreEqual(0.67, GrowthReference.PercentileShare(1.0), 1e-9, "Tanner 1956, 1 year.");
+            Assert.AreEqual(0.75, GrowthReference.PercentileShare(2.0), 1e-9, "Tanner 1956, 2 years.");
+            Assert.AreEqual(0.79, GrowthReference.PercentileShare(3.0), 1e-9, "Tanner 1956, 3 years.");
+            Assert.AreEqual(0.71, GrowthReference.PercentileShare(1.5), 1e-9, "Linear between the table points.");
+            Assert.AreEqual(1.0, GrowthReference.PercentileShare(6.0), 1e-9, "Pick: whole share at 6 years.");
             Assert.AreEqual(1.0, GrowthReference.PercentileShare(10.0), 1e-9);
+        }
+
+        [TestMethod]
+        public void PercentileShare_NeverFallsWithAge()
+        {
+            var previous = GrowthReference.PercentileShare(0.0);
+            for (var age = 0.05; age <= 12.0; age += 0.05)
+            {
+                var share = GrowthReference.PercentileShare(age);
+                Assert.IsTrue(share >= previous - 1e-12, $"Share fell at {age} years.");
+                previous = share;
+            }
         }
 
         [TestMethod]
