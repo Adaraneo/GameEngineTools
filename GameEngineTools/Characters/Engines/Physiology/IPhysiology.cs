@@ -494,14 +494,18 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double ToddlerEnergyDays = 730.0,
         /// <summary>Energy of the milk a toddler still takes per 24 real hours at <see cref="ToddlerMilkAnchorDays"/>, kcal: 328 of 1029 kcal per day at a mean of 13.9 months in rural Kenya (Onyango 2002, PMID 12075365); one cohort.</summary>
         double ToddlerMilkKcalAtAnchor = 328.0,
-        /// <summary>Age in world days of <see cref="ToddlerMilkKcalAtAnchor"/>: 13.9 months of Onyango 2002 as 423 days; the milk falls linearly from nursing to here, to <see cref="ToddlerMilkSecondAnchorDays"/> and on to <see cref="WeaningEndDays"/> (picks).</summary>
+        /// <summary>Age in world days of <see cref="ToddlerMilkKcalAtAnchor"/>: 13.9 months of Onyango 2002 as 423 days; the milk falls linearly from nursing to here and stays there until the child's weaning age (pick: no source for a still-breastfed child after 23 months; Dewey and Brown 2003 give 346 kcal/day at 12 to 23 months).</summary>
         double ToddlerMilkAnchorDays = 423.0,
-        /// <summary>Energy of the milk a toddler still takes per 24 real hours at <see cref="ToddlerMilkSecondAnchorDays"/>, kcal: 312 g/day at 24 to 36 months in western Kenya (Onyango 2002, PMID 12075365) times 0.629 kcal/g (346 kcal of 550 g/day, Dewey and Brown 2003) is about 196.</summary>
-        double ToddlerMilkKcalAtSecondAnchor = 196.0,
-        /// <summary>Age in world days of <see cref="ToddlerMilkKcalAtSecondAnchor"/>: 30 months, the middle of the 24 to 36 month band, as 913 days (pick).</summary>
-        double ToddlerMilkSecondAnchorDays = 913.0,
-        /// <summary>Age in world days at which the milk has stopped: 36 months (pick; mean weaning age 29.0 +/- 10.0 months, Sellen 2001, doi:10.1093/jn/131.10.2707). The curve is a population mean; a weaning age per child is a todo item.</summary>
-        double WeaningEndDays = 1096.0,
+        /// <summary>Mean weaning age in months: breastfeeding lasts 29.0 +/- 10.0 months over 113 pre-industrial populations (Sellen 2001, doi:10.1093/jn/131.10.2707); each child draws its own age once.</summary>
+        double WeaningMeanMonths = 29.0,
+        /// <summary>Standard deviation of the weaning age in months (Sellen 2001, doi:10.1093/jn/131.10.2707).</summary>
+        double WeaningSdMonths = 10.0,
+        /// <summary>Earliest weaning age in months; clamp of the drawn age (pick).</summary>
+        double WeaningMinMonths = 12.0,
+        /// <summary>Latest weaning age in months; clamp of the drawn age (pick).</summary>
+        double WeaningMaxMonths = 48.0,
+        /// <summary>Days over which the milk falls linearly to zero after the weaning age (pick).</summary>
+        double WeaningTaperDays = 30.0,
         /// <summary>Thirst (0 to 100) from which a toddler asks its caregiver for water; pick.</summary>
         double ToddlerAsksForWaterThirst = 10.0,
         /// <summary>Age in years up to which a child is fully cared for (variant A, abstract food and water from its caregiver; no reserve, no hunger, no starvation death) and after which it is run through the adult energy reserve; a pick, to be replaced by a falling share once children act for themselves.</summary>
@@ -916,7 +920,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>When this mother last gave milk; the lactation flag lapses a day after it.</summary>
         WDateTime? LastNursedAt = null,
         /// <summary>Years this character's puberty comes later (positive) or earlier (negative) than the mean (menarche or male onset age minus its mean); shifts the growth spurt, see <see cref="Generation.GrowthReference.MaturationAge"/>.</summary>
-        double PubertyTimingYears = 0.0);
+        double PubertyTimingYears = 0.0,
+        /// <summary>Age in world days at which this child's milk starts to fall to zero; drawn once at construction (see <see cref="PhysiologyConfig.WeaningMeanMonths"/>), the default is the mean of 29 months (Sellen 2001).</summary>
+        double WeaningAgeDays = 29.0 * 30.4375);
 
     /// <summary>
     /// The physiology engine — first stage of the per-character tick pipeline. Advances

@@ -138,41 +138,87 @@ namespace EngineTests
         [TestMethod]
         public void ToddlerCurves_HitTheirAnchors()
         {
+            var weaned = 29.0 * InfantMath.DaysPerMonth;
             Assert.AreEqual(Cfg.MilkKcalPerDay, InfantMath.ToddlerEnergyKcalPerDay(Cfg.NursingDays, Cfg), 1e-9);
             Assert.AreEqual(992.0, Cfg.ToddlerEnergyKcalPerDay, 1e-9, "Butte 2000: 4.15 MJ per day at 24 months.");
             Assert.AreEqual(Cfg.ToddlerEnergyKcalPerDay, InfantMath.ToddlerEnergyKcalPerDay(Cfg.ToddlerEnergyDays, Cfg), 1e-9);
             Assert.AreEqual(Cfg.ToddlerEnergyKcalPerDay, InfantMath.ToddlerEnergyKcalPerDay(1000.0, Cfg), 1e-9);
-            Assert.AreEqual(Cfg.ToddlerMilkKcalAtAnchor, InfantMath.ToddlerMilkKcalPerDay(Cfg.ToddlerMilkAnchorDays, Cfg), 1e-9);
-            Assert.AreEqual(Cfg.ToddlerMilkKcalAtSecondAnchor, InfantMath.ToddlerMilkKcalPerDay(Cfg.ToddlerMilkSecondAnchorDays, Cfg), 1e-9);
-            Assert.AreEqual(0.0, InfantMath.ToddlerMilkKcalPerDay(Cfg.WeaningEndDays, Cfg), 1e-9);
-            Assert.AreEqual(0.0, InfantMath.ToddlerMilkKcalPerDay(Cfg.WeaningEndDays + 100.0, Cfg), 1e-9);
-            Assert.IsTrue(InfantMath.ToddlerMilkKcalPerDay(300.0, Cfg) < Cfg.MilkKcalPerDay && InfantMath.ToddlerMilkKcalPerDay(300.0, Cfg) > Cfg.ToddlerMilkKcalAtAnchor);
+            Assert.AreEqual(Cfg.ToddlerMilkKcalAtAnchor, InfantMath.ToddlerMilkKcalPerDay(Cfg.ToddlerMilkAnchorDays, weaned, Cfg), 1e-9);
+            Assert.AreEqual(Cfg.ToddlerMilkKcalAtAnchor, InfantMath.ToddlerMilkKcalPerDay(weaned, weaned, Cfg), 1e-9, "Flat at the anchor until the weaning age.");
+            Assert.AreEqual(0.0, InfantMath.ToddlerMilkKcalPerDay(weaned + Cfg.WeaningTaperDays, weaned, Cfg), 1e-9);
+            Assert.AreEqual(0.0, InfantMath.ToddlerMilkKcalPerDay(weaned + Cfg.WeaningTaperDays + 100.0, weaned, Cfg), 1e-9);
+            Assert.AreEqual(Cfg.ToddlerMilkKcalAtAnchor / 2.0, InfantMath.ToddlerMilkKcalPerDay(weaned + Cfg.WeaningTaperDays / 2.0, weaned, Cfg), 1e-9);
+            Assert.IsTrue(InfantMath.ToddlerMilkKcalPerDay(300.0, weaned, Cfg) < Cfg.MilkKcalPerDay && InfantMath.ToddlerMilkKcalPerDay(300.0, weaned, Cfg) > Cfg.ToddlerMilkKcalAtAnchor);
         }
 
         [TestMethod]
-        public void ToddlerMilk_FallsMonotonicallyFromNursingToTheEndOfWeaning_AndNeverExceedsTheEnergy()
+        public void ToddlerMilk_NeverRises_NeverExceedsTheEnergy_AndToddlerCareIsNeverNegative()
         {
-            Assert.AreEqual(1096.0, Cfg.WeaningEndDays, 1e-9, "Weaning ends at 36 months (pick).");
-            var previous = double.MaxValue;
-            for (var day = 0.0; day <= 1200.0; day += 10.0)
+            foreach (var months in new[] { 12.0, 20.0, 29.0, 40.0, 48.0 })
             {
-                var milk = InfantMath.ToddlerMilkKcalPerDay(day, Cfg);
-                Assert.IsTrue(milk <= previous + 1e-9, $"Milk must not rise with age (day {day}).");
-                Assert.IsTrue(milk >= 0.0);
-                previous = milk;
-                if (day < Cfg.ToddlerEnergyDays)
+                var weaning = months * InfantMath.DaysPerMonth;
+                var previous = double.MaxValue;
+                for (var day = 0.0; day <= 1700.0; day += 5.0)
                 {
-                    Assert.IsTrue(milk <= InfantMath.ToddlerEnergyKcalPerDay(day, Cfg) + 1e-9, $"Milk exceeds the total energy at day {day}.");
+                    var milk = InfantMath.ToddlerMilkKcalPerDay(day, weaning, Cfg);
+                    Assert.IsTrue(milk <= previous + 1e-9, $"Milk must not rise with age (day {day}, weaning {months} months).");
+                    Assert.IsTrue(milk >= 0.0);
+                    previous = milk;
+                    if (day < Cfg.ToddlerEnergyDays)
+                    {
+                        Assert.IsTrue(milk <= InfantMath.ToddlerEnergyKcalPerDay(day, Cfg) + 1e-9, $"Milk exceeds the total energy at day {day}.");
+                    }
+
+                    if (day >= Cfg.NursingDays)
+                    {
+                        var state = new PhysiologyState(70, 2, 25, 20, 5, 10, 0, null, WeaningAgeDays: weaning);
+                        var care = InfantMath.ToddlerCare(day, day / 322.0, 24.0, state, SexBiology.Female, 12.0, Cfg);
+                        Assert.IsTrue(care.FoodKcal >= 0.0 && care.MilkKcal >= 0.0 && care.MilkKcal <= care.MilkKcal + care.FoodKcal, $"Negative care at day {day}.");
+                    }
                 }
             }
+        }
 
-            // At 30 months it is still about 196 kcal; ToddlerCare keeps food = total - milk non-negative at any age.
-            Assert.IsTrue(InfantMath.ToddlerMilkKcalPerDay(913.0, Cfg) > 190.0);
-            foreach (var ageDays in new[] { 200.0, 423.0, 600.0, 730.0, 800.0, 913.0, 1000.0, 1096.0, 1500.0 })
+        [TestMethod]
+        public void WeaningAge_IsDrawnPerChild_InsideTheClamp_AndSurvivesARestore()
+        {
+            var factory = LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Warning));
+            var rng = new SeededRandom(7);
+            var ages = new List<double>();
+            for (var i = 0; i < 50; i++)
             {
-                var care = InfantMath.ToddlerCare(ageDays, ageDays / 322.0, 24.0, new PhysiologyState(70, 2, 25, 20, 5, 10, 0, null), SexBiology.Female, 12.0, Cfg);
-                Assert.IsTrue(care.FoodKcal >= 0.0 && care.MilkKcal >= 0.0, $"Negative care at day {ageDays}.");
+                var engine = new DefaultPhysiologyEngine(Options.Create(new PhysiologyConfig(EnableMenstrualCycle: false)), Options.Create(new MenstrualCycleConfig()), factory, rng, SexBiology.Female, Born, Born);
+                ages.Add(engine.State.WeaningAgeDays);
+                var restored = new DefaultPhysiologyEngine(Options.Create(new PhysiologyConfig(EnableMenstrualCycle: false)), Options.Create(new MenstrualCycleConfig()), factory, rng, SexBiology.Female, Born, Born);
+                restored.RestoreState(engine.State);
+                Assert.AreEqual(engine.State.WeaningAgeDays, restored.State.WeaningAgeDays, 0.0, "The weaning age must survive a restore.");
             }
+
+            Assert.IsTrue(ages.Distinct().Count() > 40, "Children must draw their own weaning age.");
+            Assert.IsTrue(ages.All(a => a >= 12.0 * InfantMath.DaysPerMonth - 1e-9 && a <= 48.0 * InfantMath.DaysPerMonth + 1e-9));
+        }
+
+        [TestMethod]
+        public void WeaningAge_PopulationMatchesSellen2001_AndTheMilkOfTheFormerSecondAnchor()
+        {
+            var rng = new SeededRandom(2001);
+            const int n = 2000;
+            var weanings = new double[n];
+            for (var i = 0; i < n; i++)
+            {
+                weanings[i] = InfantMath.DrawWeaningAgeDays(rng, Cfg);
+            }
+
+            var meanMonths = weanings.Average() / InfantMath.DaysPerMonth;
+            var sdMonths = Math.Sqrt(weanings.Select(w => Math.Pow(w / InfantMath.DaysPerMonth - meanMonths, 2)).Sum() / n);
+            var milk30 = weanings.Average(w => InfantMath.ToddlerMilkKcalPerDay(30.0 * InfantMath.DaysPerMonth, w, Cfg));
+            var milk18 = weanings.Average(w => InfantMath.ToddlerMilkKcalPerDay(18.0 * InfantMath.DaysPerMonth, w, Cfg));
+            Console.WriteLine($"Weaning mean {meanMonths:F2} months, SD {sdMonths:F2}; mean milk at 30 months {milk30:F1} kcal, at 18 months {milk18:F1} kcal.");
+
+            Assert.AreEqual(29.0, meanMonths, 1.0, "Sellen 2001: 29.0 months.");
+            Assert.AreEqual(10.0, sdMonths, 1.0, "Sellen 2001: SD 10.0 months (the clamp trims it a little).");
+            Assert.AreEqual(196.0, milk30, 0.3 * 196.0, "Onyango 2002: 312 g/day at 24 to 36 months, about 196 kcal.");
+            Assert.IsTrue(milk18 >= 0.85 * Cfg.ToddlerMilkKcalAtAnchor, $"At 18 months most children are still nursing (mean {milk18:F1} kcal); about 12 percent are weaned by then under N(29, 10).");
         }
 
         [TestMethod]
@@ -581,6 +627,22 @@ namespace EngineTests
             public void Add(IDomainEvent e) => _events.Add(e);
 
             public IReadOnlyList<IDomainEvent> Drain() => _events.ToArray();
+        }
+
+        private sealed class SeededRandom : IRandomSource
+        {
+            private readonly Random _random;
+
+            public SeededRandom(int seed)
+            {
+                _random = new Random(seed);
+            }
+
+            public int Next(int min, int max) => _random.Next(min, max);
+
+            public double NextUnit() => _random.NextDouble();
+
+            public bool Chance(double p) => _random.NextDouble() < p;
         }
 
         private sealed class AlwaysRandom : IRandomSource

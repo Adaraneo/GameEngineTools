@@ -122,6 +122,11 @@ namespace GameEngineTools.Characters.Engines.Physiology
 
             _objectProvider = objectProvider;
 
+            // Only a character still under the dependency age ever takes milk, so only it draws a weaning age (the others keep the mean).
+            var weaningAgeDays = now == default || ComputeAgeYears(now) < BodyConfig.ChildDependencyYears
+                ? InfantMath.DrawWeaningAgeDays(rng, BodyConfig)
+                : BodyConfig.WeaningMeanMonths * InfantMath.DaysPerMonth;
+
             State = new PhysiologyState(
                 Energy: 70,
                 SleepDebtHours: 2,
@@ -135,7 +140,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 Testosterone: initialTestosterone,
                 Aging: new PhysicalAgingState(AgeYears: now != default ? ComputeAgeYears(now) : 0),
                 PubertyTimingYears: biology == SexBiology.Female ? _menarcheAge - BodyConfig.MenarcheMeanAge
-                    : biology == SexBiology.Male ? _pubertyOnsetAge - BodyConfig.MalePubertyOnsetMeanAge : 0.0);
+                    : biology == SexBiology.Male ? _pubertyOnsetAge - BodyConfig.MalePubertyOnsetMeanAge : 0.0,
+                WeaningAgeDays: weaningAgeDays);
 
             _mensesOn = initialCycle?.Phase == CyclePhase.Menses;
         }

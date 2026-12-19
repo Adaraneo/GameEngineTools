@@ -73,30 +73,38 @@ namespace GameEngineTools.Characters.Engines.Physiology
             return Lerp(cfg.MilkKcalPerDay, cfg.ToddlerEnergyKcalPerDay, (ageDays - cfg.NursingDays) / (cfg.ToddlerEnergyDays - cfg.NursingDays));
         }
 
-        /// <summary>Energy of the milk a child of <paramref name="ageDays"/> still takes per 24 real hours: falls linearly from nursing to the anchor and through the two anchors to the end of weaning.</summary>
-        internal static double ToddlerMilkKcalPerDay(double ageDays, PhysiologyConfig cfg)
+        /// <summary>Days of a month, the unit of the weaning ages in the config (the 13.9 months of Onyango 2002 as 423 days).</summary>
+        internal const double DaysPerMonth = 30.4375;
+
+        /// <summary>Draws a child's weaning age in world days: normal around the mean of Sellen 2001, clamped to the configured range (clamp is a pick).</summary>
+        internal static double DrawWeaningAgeDays(IRandomSource rng, PhysiologyConfig cfg)
+        {
+            var u1 = 1.0 - rng.NextUnit();
+            var u2 = 1.0 - rng.NextUnit();
+            var z = Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2);
+            var months = Math.Clamp(cfg.WeaningMeanMonths + cfg.WeaningSdMonths * z, cfg.WeaningMinMonths, cfg.WeaningMaxMonths);
+            return months * DaysPerMonth;
+        }
+
+        /// <summary>Energy of the milk a child of <paramref name="ageDays"/> still takes per 24 real hours: falls linearly from nursing to the anchor, stays there until <paramref name="weaningAgeDays"/> and falls to zero over the taper.</summary>
+        internal static double ToddlerMilkKcalPerDay(double ageDays, double weaningAgeDays, PhysiologyConfig cfg)
         {
             if (ageDays <= cfg.NursingDays)
             {
                 return cfg.MilkKcalPerDay;
             }
 
-            if (ageDays >= cfg.WeaningEndDays)
+            var taperLeft = (weaningAgeDays + cfg.WeaningTaperDays - ageDays) / cfg.WeaningTaperDays;
+            var taper = Math.Clamp(taperLeft, 0.0, 1.0);
+            if (ageDays >= weaningAgeDays + cfg.WeaningTaperDays)
             {
                 return 0.0;
             }
 
-            if (ageDays <= cfg.ToddlerMilkAnchorDays)
-            {
-                return Lerp(cfg.MilkKcalPerDay, cfg.ToddlerMilkKcalAtAnchor, (ageDays - cfg.NursingDays) / (cfg.ToddlerMilkAnchorDays - cfg.NursingDays));
-            }
-
-            if (ageDays <= cfg.ToddlerMilkSecondAnchorDays)
-            {
-                return Lerp(cfg.ToddlerMilkKcalAtAnchor, cfg.ToddlerMilkKcalAtSecondAnchor, (ageDays - cfg.ToddlerMilkAnchorDays) / (cfg.ToddlerMilkSecondAnchorDays - cfg.ToddlerMilkAnchorDays));
-            }
-
-            return Lerp(cfg.ToddlerMilkKcalAtSecondAnchor, 0.0, (ageDays - cfg.ToddlerMilkSecondAnchorDays) / (cfg.WeaningEndDays - cfg.ToddlerMilkSecondAnchorDays));
+            var breastfed = ageDays <= cfg.ToddlerMilkAnchorDays
+                ? Lerp(cfg.MilkKcalPerDay, cfg.ToddlerMilkKcalAtAnchor, (ageDays - cfg.NursingDays) / (cfg.ToddlerMilkAnchorDays - cfg.NursingDays))
+                : cfg.ToddlerMilkKcalAtAnchor;
+            return breastfed * taper;
         }
 
         /// <summary>The care a weaned child asks for over <paramref name="hours"/> world hours: its milk, the food that makes up the rest of its energy, and water when it is thirsty (at most what the stomach empties in that time).</summary>
@@ -107,7 +115,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 ? ToddlerEnergyKcalPerDay(ageDays, cfg)
                 : ChildEnergyMath.RequirementKcalPerDay(sex, weightKg, ageWorldYears, GrowthReference.WeightGainGramsPerDay(sex, ageWorldYears));
             var total = perDay * hours / 24.0;
-            var milk = Math.Min(ToddlerMilkKcalPerDay(ageDays, cfg) * hours / 24.0, total);
+            var milk = Math.Min(ToddlerMilkKcalPerDay(ageDays, state.WeaningAgeDays, cfg) * hours / 24.0, total);
             var water = state.Thirst >= cfg.ToddlerAsksForWaterThirst
                 ? Math.Min(Math.Max(0.0, state.WaterDeficitL - state.GutWaterL), cfg.WaterGastricEmptyingLitresPerHour * hours)
                 : 0.0;
