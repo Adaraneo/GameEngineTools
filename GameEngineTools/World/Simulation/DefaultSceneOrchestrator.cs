@@ -150,8 +150,8 @@ namespace GameEngineTools.World.Simulation
         /// <summary>The time of each infant's last routed milk request, so a request is routed once.</summary>
         private readonly Dictionary<HumanId, WDateTime> _nursedAt = new();
 
-        /// <summary>Infants fed by a living mother; they stay at her side and do not walk off on their own.</summary>
-        private readonly HashSet<HumanId> _nursedInfants = new();
+        /// <summary>Infants without a living mother; nobody keeps them in place, so they may walk to water themselves.</summary>
+        private readonly HashSet<HumanId> _orphanedInfants = new();
 
         /// <summary>Deaths already routed to mourners — prevents re-delivering bereavement every tick.</summary>
         private readonly HashSet<HumanId> _bereavementRouted = new();
@@ -674,6 +674,7 @@ namespace GameEngineTools.World.Simulation
                 var mother = FindMother(child, chars);
                 if (mother is null || _dead.Contains(mother.Id))
                 {
+                    _orphanedInfants.Add(child.Id);
                     child.ReceiveEvent(new InfantOrphaned(now, child.Id));
                     using (_log.BeginCharacterScope(child.Id.Value, "SceneOrchestrator"))
                     {
@@ -683,7 +684,6 @@ namespace GameEngineTools.World.Simulation
                     continue;
                 }
 
-                _nursedInfants.Add(child.Id);
                 child.ReceiveEvent(new MilkFed(now, child.Id, mother.Id, requested));
                 mother.ReceiveEvent(new LactationCost(now, mother.Id, child.Id, requested));
                 KeepWithMother(child, mother);
@@ -1716,8 +1716,8 @@ namespace GameEngineTools.World.Simulation
                     (_inTransit.ContainsKey(character.Id) || arrivedThisSubstep.Contains(character.Id)))
                     continue;
 
-                // A nursed infant stays where its mother puts it.
-                if (_nursedInfants.Contains(character.Id))
+                // An infant fed within the last day stays where its mother puts it; once weaned it moves on its own again.
+                if (!_orphanedInfants.Contains(character.Id) && _nursedAt.TryGetValue(character.Id, out var nursedAt) && now - nursedAt < WTimeSpan.FromDays(1))
                     continue;
 
                 var moveTo = character.LastOutbox
