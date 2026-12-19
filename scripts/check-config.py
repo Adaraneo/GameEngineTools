@@ -28,6 +28,7 @@ MONITOR_OPTIONS = {
     "couples": "Couples",
     "seasons": "Seasons",
     "births": "Births",
+    "force-pregnancy": "ForcePregnancy",
     "seed": "Seed",
     "world-db": "WorldDb",
     "barter": "Barter",

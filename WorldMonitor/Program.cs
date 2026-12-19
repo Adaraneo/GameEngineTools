@@ -62,6 +62,12 @@ await using (var runtime = await GameEngineToolsRuntime.StartAsync(
     var world = WorldBootstrap.Build(
         runtime, Math.Max(1, options.Run.Characters), options.Run.Couples, options.Seed, options.Run.SubstepMinutes,
         jobs, options.Run.ToolShare ?? GameEngineTools.World.Work.ToolOwnership.DefaultPersonalShare);
+    if (options.Run.ForcePregnancy)
+    {
+        var forced = ForcedPregnancies.Apply(world.Characters, options.Run.Couples, world.Clock.Now.Date);
+        Console.WriteLine($"Forced pregnancies: {forced} (day 270 of 280).");
+    }
+
     var objects = runtime.Services.GetRequiredService<GameEngineTools.World.Objects.IWorldObjectProvider>();
     collector.FarmSampler = () => objects.GetAllObjects();
     collector.ToolStats = () => world.Orchestrator.ToolLoans;
