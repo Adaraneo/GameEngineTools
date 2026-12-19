@@ -1093,9 +1093,20 @@ namespace GameEngineTools.Characters.Engines.Physiology
                     s = ApplyObjectAffordance(s, oaa);
                     break;
 
-                // Milk counts as eaten and absorbed at once; a child under ProtectedInfantYears has no gut buffer or energy reserve.
+                // Milk counts as eaten and absorbed at once (a child under ProtectedInfantYears has no gut buffer or energy reserve) and its water goes into the stomach like a drink.
                 case MilkFed mf when mf.Child == ctx.Id:
-                    s = s with { EatenKcalTotal = s.EatenKcalTotal + mf.Kcal, AbsorbedKcalTotal = s.AbsorbedKcalTotal + mf.Kcal };
+                {
+                    var milkGut = s.GutWaterL + mf.Kcal * BodyConfig.MilkMlPerKcal / 1000.0;
+                    s = s with
+                    {
+                        EatenKcalTotal = s.EatenKcalTotal + mf.Kcal,
+                        AbsorbedKcalTotal = s.AbsorbedKcalTotal + mf.Kcal,
+                        WaterDeficitL = WaterMath.Deficit(s, BodyConfig),
+                        GutWaterL = milkGut,
+                        Thirst = WaterMath.ViewThirst(WaterMath.Deficit(s, BodyConfig), milkGut, BodyConfig)
+                    };
+                }
+
                     break;
 
                 // The milk a nursing mother gave is taken from her reserve and keeps the lactation flag up.

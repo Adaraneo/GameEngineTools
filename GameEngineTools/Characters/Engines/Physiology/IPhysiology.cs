@@ -486,6 +486,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double NursingDays = 180.0,
         /// <summary>Energy of the milk a mother gives per 24 real hours, in kcal: 2.02 MJ per day at 3 months of exclusive breastfeeding (Butte, Wong and Hopkinson 2001, doi:10.1093/jn/131.1.53); the same value is used from birth to the end of nursing (simplification).</summary>
         double MilkKcalPerDay = 483.0,
+        /// <summary>Millilitres of milk per kcal of it: 818 g/day taken at 3 months (Dewey 1991, PMID 2034486) over 483 kcal/day (Butte 2001); two cohorts, so a pick, and all of the milk counts as water (about 13 percent too much, harmless while intake far exceeds loss).</summary>
+        double MilkMlPerKcal = 1.69,
         /// <summary>Age in years below which a child is not run through the adult energy reserve (no hunger, no starvation death) until child food exists; labelled not modelled. Weaning ends at about 3 years in Tsutaya 2014 (doi:10.1002/ajpa.22454).</summary>
         double ProtectedInfantYears = 3.0,
         /// <summary>Length of the neonatal period in world days.</summary>

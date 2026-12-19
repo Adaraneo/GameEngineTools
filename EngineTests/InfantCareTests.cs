@@ -123,6 +123,39 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void Handle_MilkFed_PutsItsWaterInTheStomach()
+        {
+            var engine = BuildEngine(SexBiology.Female, Born, Born);
+            var ctx = BuildContext(SexBiology.Female, new ZeroRandom());
+
+            engine.Handle(new MilkFed(Now, ctx.Id, new HumanId(Guid.NewGuid()), 40.0), ctx, new Collector());
+
+            Assert.AreEqual(40.0 * Cfg.MilkMlPerKcal / 1000.0, engine.State.GutWaterL, 1e-9);
+        }
+
+        [TestMethod]
+        public void Tick_ANursedInfantWithNoOtherWater_IsNotThirsty_ButAnOrphanDehydrates()
+        {
+            var nursed = BuildEngine(SexBiology.Female, Born, Born);
+            var orphan = BuildEngine(SexBiology.Female, Born, Born);
+            var nursedCtx = BuildContext(SexBiology.Female, new ZeroRandom());
+            var orphanCtx = BuildContext(SexBiology.Female, new ZeroRandom());
+            var maxNursedThirst = 0.0;
+
+            for (var hour = 1; hour <= 72; hour++)
+            {
+                var at = Now + WTimeSpan.FromHours(hour);
+                nursed.Tick(at, WTimeSpan.FromHours(1), nursedCtx, new Collector());
+                nursed.Handle(new MilkFed(at, nursedCtx.Id, new HumanId(Guid.NewGuid()), Cfg.MilkKcalPerDay / 24.0), nursedCtx, new Collector());
+                orphan.Tick(at, WTimeSpan.FromHours(1), orphanCtx, new Collector());
+                maxNursedThirst = Math.Max(maxNursedThirst, nursed.State.Thirst);
+            }
+
+            Assert.IsTrue(maxNursedThirst < 40.0, $"Milk must keep an infant out of thirst without any other water (peak {maxNursedThirst:F1}).");
+            Assert.IsTrue(orphan.State.Thirst > 90.0, $"A child without milk and without water must dehydrate (thirst {orphan.State.Thirst:F1}).");
+        }
+
+        [TestMethod]
         public void Handle_LactationCost_TakesTheEnergyFromTheReserve_AndLapsesAfterADay()
         {
             var mother = BuildEngine(SexBiology.Female, Born.AddDays(-9000), Born);
