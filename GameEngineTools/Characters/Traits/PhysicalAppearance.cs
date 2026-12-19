@@ -213,6 +213,12 @@ namespace GameEngineTools.Characters.Traits
     /// </summary>
     public static class AppearanceProjector
     {
+        /// <summary>Age in years up to which the body-fat share is the child reference (pick).</summary>
+        private const double ChildFatEndYears = 20.0;
+
+        /// <summary>Years over which the child reference blends into the adult expression (pick).</summary>
+        private const double ChildFatBlendYears = 1.0;
+
         /// <summary>
         /// Computes the current appearance from the trait and the physiology snapshot.
         /// Has no side effects; you can store the resulting <see cref="AppearanceView"/>.
@@ -222,7 +228,8 @@ namespace GameEngineTools.Characters.Traits
             PhysiologyState physio,
             SexBiology biology,
             PhysicalAgingState? aging = null,
-            double? growthBmi = null)
+            double? growthBmi = null,
+            double? exactAgeYears = null)
         {
             // Weight is outside the sim – it is expected you track it separately, or we approximate it from 2 indices:
             // Energy (long-term) and ImmuneLoad (short-term, worsens skin appearance).
@@ -239,10 +246,22 @@ namespace GameEngineTools.Characters.Traits
             var heightCm = trait.Body.Proportions.HeightCm;
             var weight = bmi * Math.Pow(heightCm / 100.0, 2);
 
-            var bodyFat = Math.Clamp(
-                BodyFatFor(bmi, aging?.AgeYears ?? physio.Aging?.AgeYears ?? 30.0, biology) * 0.45 + (8.0 + trait.Body.SoftTissue.Adiposity * 37.0) * 0.55,
+            var ageYears = aging?.AgeYears ?? physio.Aging?.AgeYears ?? 30.0;
+            var exactAge = exactAgeYears ?? ageYears;
+            var adultBodyFat = Math.Clamp(
+                BodyFatFor(bmi, ageYears, biology) * 0.45 + (8.0 + trait.Body.SoftTissue.Adiposity * 37.0) * 0.55,
                 8,
                 45);
+            var bodyFat = adultBodyFat;
+
+            // From 2 to 20 years the fat share is the Shypailo and Wong 2020 FMI of the child's BMI; the next year blends into the adult expression.
+            if (exactAge >= Generation.BodyCompositionReference.MinAgeYears && exactAge < ChildFatEndYears + ChildFatBlendYears)
+            {
+                var fmiZ = (trait.Body.SoftTissue.Adiposity - 0.5) * 4.0; // pick: Adiposity 0..1 maps to -2..+2 SD
+                var childBodyFat = 100.0 * Generation.BodyCompositionReference.FatFraction(biology, exactAge, bmi, fmiZ);
+                var toAdult = Math.Clamp((exactAge - ChildFatEndYears) / ChildFatBlendYears, 0.0, 1.0);
+                bodyFat = childBodyFat + (adultBodyFat - childBodyFat) * toAdult;
+            }
 
             // Once the energy stores exist they are the body: weight, BMI and fat share follow them (a starved body looks starved).
             if (physio.EnergyReserve is { } reserve && heightCm > 0.0)
@@ -335,7 +354,7 @@ namespace GameEngineTools.Characters.Traits
 
         private static double BodyFatFor(double bmi, double ageYears, SexBiology biology)
         {
-            // Deurenberg, Weststrate & Seidell 1991 (Br J Nutr 65:105-14, doi 10.1079/bjn19910073): adults and children (15 and younger) have separate formulas; sex = 1 for males.
+            // Deurenberg, Weststrate & Seidell 1991 (Br J Nutr 65:105-14, doi 10.1079/bjn19910073): adults and children (15 and younger) have separate formulas; sex = 1 for males. The child branch now serves only infants under 2 years (older children use BodyCompositionReference).
             var male = biology == SexBiology.Male ? 1.0 : 0.0;
             return ageYears <= 15.0
                 ? 1.51 * bmi - 0.70 * ageYears - 3.6 * male + 1.4

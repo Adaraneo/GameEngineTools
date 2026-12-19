@@ -667,7 +667,7 @@ namespace GameEngineTools.Characters.Core
                 growthBmi = Generation.GrowthReference.Bmi(Biology, Math.Max(0.0, Generation.GrowthReference.MaturationAge(exactAge, Snapshot.Physiology.PubertyTimingYears)), constitutionZ * Generation.GrowthReference.PercentileShare(exactAge));
             }
 
-            var view = Traits.AppearanceProjector.Compute(_projectedAppearance, Snapshot.Physiology, Biology, Snapshot.Physiology.Aging, growthBmi);
+            var view = Traits.AppearanceProjector.Compute(_projectedAppearance, Snapshot.Physiology, Biology, Snapshot.Physiology.Aging, growthBmi, exactAge);
             _ctx.BodyMassKg = view.WeightKg - view.PregnancyMassKg;
             _ctx.HeightCm = _projectedAppearance.Body.Proportions.HeightCm;
             _ctx.BodyFatFraction = view.BodyFatPct / 100.0;
