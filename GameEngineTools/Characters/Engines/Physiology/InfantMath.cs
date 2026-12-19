@@ -122,6 +122,24 @@ namespace GameEngineTools.Characters.Engines.Physiology
             return (milk, total - milk, water);
         }
 
+        /// <summary>Closes the open energy request of the growth deficit account: the unmet share of what was asked adds to the deficit z in proportion to the years it covered, while the child was inside the window.</summary>
+        internal static PhysiologyState SettleGrowthDeficit(PhysiologyState state, double ageWorldYears, PhysiologyConfig cfg)
+        {
+            if (state.GrowthRequestedKcal <= 0.0)
+            {
+                return state;
+            }
+
+            var unmet = Math.Clamp(1.0 - state.GrowthFedKcal / state.GrowthRequestedKcal, 0.0, 1.0);
+            var inWindow = ageWorldYears - state.GrowthRequestYears < cfg.GrowthDeficitWindowYears;
+            var deficit = inWindow ? state.GrowthDeficitZ + cfg.GrowthDeficitZPerUnmetYear * unmet * state.GrowthRequestYears : state.GrowthDeficitZ;
+            return state with { GrowthDeficitZ = deficit, GrowthRequestedKcal = 0.0, GrowthFedKcal = 0.0, GrowthRequestYears = 0.0 };
+        }
+
+        /// <summary>Opens the request of this tick in the growth deficit account (the age of its start is inside the window; later requests are not kept).</summary>
+        internal static PhysiologyState OpenGrowthRequest(PhysiologyState state, double kcal, double years)
+            => kcal > 0.0 ? state with { GrowthRequestedKcal = kcal, GrowthFedKcal = 0.0, GrowthRequestYears = years } : state;
+
         private static double Lerp(double from, double to, double t) => from + (to - from) * t;
 
         /// <summary>Energy of the milk an infant asks for over <paramref name="hours"/> world hours (the rate is per 24 real hours).</summary>

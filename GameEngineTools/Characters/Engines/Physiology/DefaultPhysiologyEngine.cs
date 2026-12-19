@@ -127,6 +127,11 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 ? InfantMath.DrawWeaningAgeDays(rng, BodyConfig)
                 : BodyConfig.WeaningMeanMonths * InfantMath.DaysPerMonth;
 
+            // Only a character still growing draws a spurt velocity (SITAR gamma, clamped to two SD); the others keep the median curve.
+            var spurtVelocity = now == default || ComputeAgeYears(now) < Generation.GrowthReference.AdultAgeYears
+                ? Math.Clamp(Normal(rng, 0.0, BodyConfig.SpurtVelocitySd), -2.0 * BodyConfig.SpurtVelocitySd, 2.0 * BodyConfig.SpurtVelocitySd)
+                : 0.0;
+
             State = new PhysiologyState(
                 Energy: 70,
                 SleepDebtHours: 2,
@@ -141,7 +146,8 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 Aging: new PhysicalAgingState(AgeYears: now != default ? ComputeAgeYears(now) : 0),
                 PubertyTimingYears: biology == SexBiology.Female ? _menarcheAge - BodyConfig.MenarcheMeanAge
                     : biology == SexBiology.Male ? _pubertyOnsetAge - BodyConfig.MalePubertyOnsetMeanAge : 0.0,
-                WeaningAgeDays: weaningAgeDays);
+                WeaningAgeDays: weaningAgeDays,
+                SpurtVelocity: spurtVelocity);
 
             _mensesOn = initialCycle?.Phase == CyclePhase.Menses;
         }
@@ -402,14 +408,23 @@ namespace GameEngineTools.Characters.Engines.Physiology
             if (protectedInfant)
             {
                 s = s with { Hunger = 0.0 };
-                if (ageDays < BodyConfig.NursingDays && !s.OrphanedInfant)
+                s = InfantMath.SettleGrowthDeficit(s, ageWorldYears, BodyConfig);
+                var requestYears = h / WWorld.Spec.HoursInYear(now.Date.Year);
+                if (ageDays < BodyConfig.NursingDays)
                 {
-                    outbox.Add(new MilkRequested(now, ctx.Id, InfantMath.MilkKcal(h, BodyConfig)));
+                    var milkKcal = InfantMath.MilkKcal(h, BodyConfig);
+                    if (!s.OrphanedInfant)
+                    {
+                        outbox.Add(new MilkRequested(now, ctx.Id, milkKcal));
+                    }
+
+                    s = InfantMath.OpenGrowthRequest(s, milkKcal, requestYears);
                 }
-                else if (ageDays >= BodyConfig.NursingDays)
+                else
                 {
                     var care = InfantMath.ToddlerCare(ageDays, ageWorldYears, h, s, ctx.Biology, ctx.BodyMassKg > 0.0 ? ctx.BodyMassKg : BodyConfig.BodyMassKg, BodyConfig);
                     outbox.Add(new ToddlerCareRequested(now, ctx.Id, care.MilkKcal, care.FoodKcal, care.WaterL));
+                    s = InfantMath.OpenGrowthRequest(s, care.MilkKcal + care.FoodKcal, requestYears);
                 }
             }
             else
@@ -1113,6 +1128,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                     var milkGut = s.GutWaterL + mf.Kcal * BodyConfig.MilkMlPerKcal / 1000.0;
                     s = s with
                     {
+                        GrowthFedKcal = s.GrowthFedKcal + mf.Kcal,
                         EatenKcalTotal = s.EatenKcalTotal + mf.Kcal,
                         AbsorbedKcalTotal = s.AbsorbedKcalTotal + mf.Kcal,
                         WaterDeficitL = WaterMath.Deficit(s, BodyConfig),
@@ -1129,6 +1145,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                     var careGut = s.GutWaterL + cf.WaterL;
                     s = s with
                     {
+                        GrowthFedKcal = s.GrowthFedKcal + cf.Kcal,
                         EatenKcalTotal = s.EatenKcalTotal + cf.Kcal,
                         AbsorbedKcalTotal = s.AbsorbedKcalTotal + cf.Kcal,
                         WaterDeficitL = WaterMath.Deficit(s, BodyConfig),

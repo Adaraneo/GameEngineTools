@@ -41,11 +41,31 @@ namespace GameEngineTools.Characters.Generation
         public static double BmiZ(SexBiology sex, double ageYears, double bmi)
             => Blend(sex, BmiBoys.Value, BmiGirls.Value, table => table.ZOf(Days(ageYears), bmi));
 
-        /// <summary>Age on the reference curves of a child whose puberty is offset by the given years: the offset acts between 7 and 11 years, holds through puberty and fades out between 15 and 19 so that everyone reaches the same adult height.</summary>
-        public static double MaturationAge(double ageYears, double timingYears)
+        /// <summary>Age on the reference curves of a child whose puberty is offset by the timing years (acting between 7 and 11 years, held through puberty, fading out between 15 and 19, so everyone reaches the same adult height) and whose spurt has the SITAR velocity (Cole, Donaldson and Ben-Shlomo 2010, doi:10.1093/ije/dyq115): the timed age is stretched about the spurt centre by exp(velocity times the puberty weight), so a child with positive velocity runs through the spurt faster (sharper, shorter) and reaches the same adult height; the velocity is limited so that the age never runs backwards.</summary>
+        public static double MaturationAge(double ageYears, double timingYears, double velocity = 0.0, double spurtCentreYears = 13.0)
         {
-            var weight = Math.Clamp((ageYears - 7.0) / 4.0, 0.0, 1.0) * Math.Clamp((AdultAgeYears - ageYears) / 4.0, 0.0, 1.0);
-            return ageYears - timingYears * weight;
+            var weight = PubertyWeight(ageYears);
+            var timed = ageYears - timingYears * weight;
+            if (velocity == 0.0)
+            {
+                return timed;
+            }
+
+            return spurtCentreYears + (timed - spurtCentreYears) * Math.Exp(SafeVelocity(velocity, timingYears) * weight);
+        }
+
+        /// <summary>Height in cm of a child on its own curve: the canalized percentile of the adult z, lowered by the profile's deficit, read at the age shifted and stretched by the profile.</summary>
+        public static double ChildHeightCm(SexBiology sex, double ageYears, double adultZ, GrowthProfile profile)
+            => HeightCm(sex, Math.Max(0.0, MaturationAge(ageYears, profile.TimingYears, profile.Velocity, profile.SpurtCentreYears)), adultZ * PercentileShare(ageYears) - profile.HeightZOffset);
+
+        private static double PubertyWeight(double ageYears)
+            => Math.Clamp((ageYears - 7.0) / 4.0, 0.0, 1.0) * Math.Clamp((AdultAgeYears - ageYears) / 4.0, 0.0, 1.0);
+
+        // The age axis stays increasing while 1 - 0.25|timing| - 0.25 * |velocity| * 7.5 > 0 (the weight slopes by 0.25 per year, the timed age is at most 7.5 years from the centre); 0.9 keeps a margin (pick).
+        private static double SafeVelocity(double velocity, double timingYears)
+        {
+            var limit = 0.9 * Math.Max(0.0, 1.0 - 0.25 * Math.Abs(timingYears)) / (0.25 * 7.5);
+            return Math.Clamp(velocity, -limit, limit);
         }
 
         /// <summary>Weight gain of the median child at the age in grams per day: the centred difference of the median weight (median BMI times median height squared) over half a year.</summary>

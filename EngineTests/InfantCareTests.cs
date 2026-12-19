@@ -577,6 +577,68 @@ namespace EngineTests
             return (orchestrator, locations);
         }
 
+        private static PhysiologyState RunCareDays(double unmetShare, int days, SexBiology sex = SexBiology.Female)
+        {
+            var engine = BuildEngine(sex, Born, Born);
+            var ctx = BuildContext(sex, new ZeroRandom());
+            var hoursPerDay = (double)WWorld.Spec.HoursPerDay;
+            for (var day = 1; day <= days; day++)
+            {
+                var at = Now + WTimeSpan.FromDays(day);
+                var outbox = new Collector();
+                engine.Tick(at, WTimeSpan.FromDays(1), ctx, outbox);
+                var kcal = outbox.Events.OfType<MilkRequested>().Sum(e => e.Kcal) + outbox.Events.OfType<ToddlerCareRequested>().Sum(e => e.MilkKcal + e.FoodKcal);
+                if (kcal > 0.0)
+                {
+                    engine.Handle(new CareFed(at, ctx.Id, new HumanId(Guid.NewGuid()), kcal * (1.0 - unmetShare), 0.0), ctx, new Collector());
+                }
+            }
+
+            return engine.State;
+        }
+
+        [TestMethod]
+        public void GrowthDeficit_ConstantQuarterUnmetOverTwoYears_CostsOneZ_AndStopsAfterTheWindow()
+        {
+            var twoYears = (int)Math.Round(2.0 * WWorld.Spec.Calendar.DaysInYear(Now.Date.Year));
+            var atTwo = RunCareDays(0.25, twoYears + 1);
+            Assert.AreEqual(1.0, atTwo.GrowthDeficitZ, 0.05, "Pick: 25 percent unmet for 24 months is 1.0 z.");
+
+            var later = RunCareDays(0.25, twoYears + 120);
+            Assert.AreEqual(atTwo.GrowthDeficitZ, later.GrowthDeficitZ, 1e-9, "The deficit does not grow after 24 months.");
+        }
+
+        [TestMethod]
+        public void GrowthDeficit_AFedChildHasNone_AndAnUnfedOneLosesTwoZPerYear()
+        {
+            var year = (int)Math.Round((double)WWorld.Spec.Calendar.DaysInYear(Now.Date.Year));
+            Assert.AreEqual(0.0, RunCareDays(0.0, year).GrowthDeficitZ, 0.0, "A fed child is exactly unchanged.");
+            Assert.AreEqual(Cfg.GrowthDeficitZPerUnmetYear, RunCareDays(1.0, year + 1).GrowthDeficitZ, 0.05, "Fully unmet for a year.");
+        }
+
+        [TestMethod]
+        public void GrowthDeficit_SurvivesARestore_AndAChildDrawsItsOwnSpurtVelocity()
+        {
+            var state = RunCareDays(0.25, 100);
+            var factory = LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Warning));
+            var restored = new DefaultPhysiologyEngine(Options.Create(new PhysiologyConfig(EnableMenstrualCycle: false)), Options.Create(new MenstrualCycleConfig()), factory, new ZeroRandom(), SexBiology.Female, Born, Born);
+            restored.RestoreState(state);
+            Assert.IsTrue(state.GrowthDeficitZ > 0.0);
+            Assert.AreEqual(state.GrowthDeficitZ, restored.State.GrowthDeficitZ, 0.0);
+
+            var rng = new SeededRandom(11);
+            var velocities = new List<double>();
+            for (var i = 0; i < 200; i++)
+            {
+                var engine = new DefaultPhysiologyEngine(Options.Create(new PhysiologyConfig(EnableMenstrualCycle: false)), Options.Create(new MenstrualCycleConfig()), factory, rng, SexBiology.Male, Born, Born);
+                velocities.Add(engine.State.SpurtVelocity);
+            }
+
+            Assert.IsTrue(velocities.Distinct().Count() > 150);
+            Assert.IsTrue(velocities.All(v => Math.Abs(v) <= 2.0 * Cfg.SpurtVelocitySd + 1e-12), "Clamped to two SD.");
+            Assert.AreEqual(0.0, velocities.Average(), 0.03);
+        }
+
         private static DefaultPhysiologyEngine BuildEngine(SexBiology biology, WDateOnly birth, WDateOnly today)
         {
             var cfg = Options.Create(new PhysiologyConfig(EnableMenstrualCycle: false));

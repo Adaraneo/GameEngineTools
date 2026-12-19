@@ -506,6 +506,18 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double WeaningMaxMonths = 48.0,
         /// <summary>Days over which the milk falls linearly to zero after the weaning age (pick).</summary>
         double WeaningTaperDays = 30.0,
+        /// <summary>Standard deviation of the per-child spurt velocity gamma of the SITAR growth model (model form Cole, Donaldson and Ben-Shlomo 2010, doi:10.1093/ije/dyq115; the value is a pick, the paper gives no population SD for this model); the child's gamma is drawn once from N(0, SD) and clamped to two SD.</summary>
+        double SpurtVelocitySd = 0.10,
+        /// <summary>Age in world years about which the age axis of a girl is stretched or compressed by her spurt velocity; pick, near the mean age at peak height velocity of 12.1 years (Granados 2015, doi:10.4274/jcrpe.2007).</summary>
+        double SpurtCentreGirlsYears = 12.0,
+        /// <summary>Age in world years about which the age axis of a boy is stretched or compressed by his spurt velocity; pick, near the mean age at peak height velocity of 13.7 years (Granados 2015, doi:10.4274/jcrpe.2007).</summary>
+        double SpurtCentreBoysYears = 14.0,
+        /// <summary>Height z-score lost per world year in which all of the energy a child asks for is missing, in the first <see cref="GrowthDeficitWindowYears"/>; pick (no source gives the effect size), set so that a constant 25 percent unmet energy over 2 years costs 1.0 z; the window follows Victora 2010, doi:10.1542/peds.2009-1519.</summary>
+        double GrowthDeficitZPerUnmetYear = 2.0,
+        /// <summary>Age in world years up to which an unmet energy request slows linear growth (length-for-age z falls from birth to 24 months and not after; Victora 2010, doi:10.1542/peds.2009-1519).</summary>
+        double GrowthDeficitWindowYears = 2.0,
+        /// <summary>Share of the accumulated growth deficit that stays in the child's height z for good; pick, 1.0 means no catch-up (Victora 2010 finds no recovery after 24 months), 0 switches the effect off.</summary>
+        double GrowthDeficitPersistence = 1.0,
         /// <summary>Thirst (0 to 100) from which a toddler asks its caregiver for water; pick.</summary>
         double ToddlerAsksForWaterThirst = 10.0,
         /// <summary>Age in years up to which a child is fully cared for (variant A, abstract food and water from its caregiver; no reserve, no hunger, no starvation death) and after which it is run through the adult energy reserve; a pick, to be replaced by a falling share once children act for themselves.</summary>
@@ -922,7 +934,17 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>Years this character's puberty comes later (positive) or earlier (negative) than the mean (menarche or male onset age minus its mean); shifts the growth spurt, see <see cref="Generation.GrowthReference.MaturationAge"/>.</summary>
         double PubertyTimingYears = 0.0,
         /// <summary>Age in world days at which this child's milk starts to fall to zero; drawn once at construction (see <see cref="PhysiologyConfig.WeaningMeanMonths"/>), the default is the mean of 29 months (Sellen 2001).</summary>
-        double WeaningAgeDays = 29.0 * 30.4375);
+        double WeaningAgeDays = 29.0 * 30.4375,
+        /// <summary>This child's SITAR spurt velocity gamma, drawn once at construction (see <see cref="PhysiologyConfig.SpurtVelocitySd"/>); positive means a sharper and shorter spurt, 0 the median curve.</summary>
+        double SpurtVelocity = 0.0,
+        /// <summary>Height z-score lost to unmet energy in the first two years (see <see cref="PhysiologyConfig.GrowthDeficitZPerUnmetYear"/>); never falls, stops growing after the window.</summary>
+        double GrowthDeficitZ = 0.0,
+        /// <summary>Energy the child asked for since the last settlement, in kcal (the open request of the growth deficit account).</summary>
+        double GrowthRequestedKcal = 0.0,
+        /// <summary>Energy delivered to the child against the open request, in kcal.</summary>
+        double GrowthFedKcal = 0.0,
+        /// <summary>World years the open request covers.</summary>
+        double GrowthRequestYears = 0.0);
 
     /// <summary>
     /// The physiology engine — first stage of the per-character tick pipeline. Advances

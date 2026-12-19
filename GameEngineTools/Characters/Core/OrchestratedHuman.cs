@@ -658,13 +658,14 @@ namespace GameEngineTools.Characters.Core
         private void RefreshAppearance()
         {
             var exactAge = ExactAgeYears();
-            _projectedAppearance = Generation.AppearanceProjector.Project(_geneticBlueprint, exactAge, Snapshot.Physiology.PubertyTimingYears);
+            var growth = Generation.GrowthProfile.Of(Snapshot.Physiology, Biology, _physio.Config);
+            _projectedAppearance = Generation.AppearanceProjector.Project(_geneticBlueprint, exactAge, growth);
             double? growthBmi = null;
             if (exactAge < Generation.GrowthReference.AdultAgeYears && Snapshot.Physiology.EnergyReserve is null)
             {
                 // The child keeps the BMI percentile of its build (read against the adult table) once the first two years have settled it.
                 var constitutionZ = Generation.GrowthReference.BmiZ(Biology, Generation.GrowthReference.AdultAgeYears, Traits.AppearanceProjector.ConstitutionBmi(_projectedAppearance, Biology));
-                growthBmi = Generation.GrowthReference.Bmi(Biology, Math.Max(0.0, Generation.GrowthReference.MaturationAge(exactAge, Snapshot.Physiology.PubertyTimingYears)), constitutionZ * Generation.GrowthReference.PercentileShare(exactAge));
+                growthBmi = Generation.GrowthReference.Bmi(Biology, Math.Max(0.0, Generation.GrowthReference.MaturationAge(exactAge, growth.TimingYears, growth.Velocity, growth.SpurtCentreYears)), constitutionZ * Generation.GrowthReference.PercentileShare(exactAge));
             }
 
             var view = Traits.AppearanceProjector.Compute(_projectedAppearance, Snapshot.Physiology, Biology, Snapshot.Physiology.Aging, growthBmi, exactAge);

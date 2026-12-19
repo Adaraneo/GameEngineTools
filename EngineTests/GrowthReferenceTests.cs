@@ -8,6 +8,7 @@ namespace EngineTests
     using GameEngineTools.Characters.Hosting.Defaults;
     using Microsoft.Extensions.DependencyInjection;
     using System;
+    using System.Collections.Generic;
 
     /// <summary>The WHO growth tables behind a child's height and BMI, and the height projection that follows them.</summary>
     [TestClass]
@@ -108,6 +109,83 @@ namespace EngineTests
             var early = GrowthReference.HeightCm(SexBiology.Female, GrowthReference.MaturationAge(11.0, -1.5), 0.0);
             var late = GrowthReference.HeightCm(SexBiology.Female, GrowthReference.MaturationAge(11.0, 1.5), 0.0);
             Assert.IsTrue(early > late + 3.0, $"An early developer is taller at 11 than a late one ({early:F1} vs {late:F1}).");
+        }
+
+        [TestMethod]
+        public void SpurtVelocity_KeepsTheAgeAxisIncreasing_AndTheEndsFixed()
+        {
+            foreach (var centre in new[] { 12.0, 14.0 })
+            {
+                foreach (var timing in new[] { -3.6, -3.0, -1.0, 0.0, 1.0, 2.0, 3.0, 3.15 })
+                {
+                    foreach (var velocity in new[] { -0.2, -0.1, 0.0, 0.1, 0.2 })
+                    {
+                        Assert.AreEqual(5.0, GrowthReference.MaturationAge(5.0, timing, velocity, centre), 1e-12, "Before 7 years nothing moves.");
+                        Assert.AreEqual(19.0, GrowthReference.MaturationAge(19.0, timing, velocity, centre), 1e-12, "At 19 years the adult height is read.");
+                        var previous = double.MinValue;
+                        for (var age = 0.0; age <= 19.0; age += 0.01)
+                        {
+                            var shifted = GrowthReference.MaturationAge(age, timing, velocity, centre);
+                            Assert.IsTrue(shifted > previous, $"Age axis must rise (centre {centre}, timing {timing}, velocity {velocity}, age {age:F2}).");
+                            previous = shifted;
+                        }
+                    }
+                }
+            }
+        }
+
+        [TestMethod]
+        public void SpurtVelocity_SharpensThePeakHeightVelocity_WithoutChangingAdultHeight()
+        {
+            foreach (var (sex, centre) in new[] { (SexBiology.Female, 12.0), (SexBiology.Male, 14.0) })
+            {
+                var peaks = new List<double>();
+                foreach (var velocity in new[] { -0.1, 0.0, 0.1 })
+                {
+                    var peak = 0.0;
+                    var peakAge = 0.0;
+                    for (var age = 9.0; age <= 17.0; age += 0.02)
+                    {
+                        var gain = GrowthReference.HeightCm(sex, GrowthReference.MaturationAge(age + 0.5, 0.0, velocity, centre), 0.0)
+                            - GrowthReference.HeightCm(sex, GrowthReference.MaturationAge(age - 0.5, 0.0, velocity, centre), 0.0);
+                        if (gain > peak)
+                        {
+                            peak = gain;
+                            peakAge = age;
+                        }
+                    }
+
+                    peaks.Add(peak);
+                    Console.WriteLine($"{sex}, gamma {velocity:+0.00;-0.00;0.00}: peak gain {peak:F2} cm/year at {peakAge:F2} years (WHO median curve, z = 0).");
+                    Assert.AreEqual(GrowthReference.HeightCm(sex, 19.0, 0.0), GrowthReference.HeightCm(sex, GrowthReference.MaturationAge(19.0, 0.0, velocity, centre), 0.0), 1e-9);
+                }
+
+                Assert.IsTrue(peaks[0] < peaks[1] && peaks[1] < peaks[2], $"{sex}: peak velocity must rise with gamma ({peaks[0]:F2}, {peaks[1]:F2}, {peaks[2]:F2}).");
+            }
+        }
+
+        [TestMethod]
+        public void GrowthProfile_PersistenceZeroLeavesTheDeficitOut_AndTheDeficitLowersHeightAtEveryAge()
+        {
+            var cfg = new GameEngineTools.Characters.Engines.Physiology.PhysiologyConfig();
+            var state = new GameEngineTools.Characters.Engines.Physiology.PhysiologyState(70, 2, 25, 20, 5, 10, 0, null, GrowthDeficitZ: 1.0);
+            var persistent = GrowthProfile.Of(state, SexBiology.Female, cfg);
+            var none = GrowthProfile.Of(state, SexBiology.Female, cfg with { GrowthDeficitPersistence = 0.0 });
+            var rngFactory = ServiceProvider.GetRequiredService<IRandomSourceFactory>();
+            var blueprint = new AppearanceGenerator(rngFactory).GenerateBlueprint(SexBiology.Female, seed: 11);
+
+            Assert.AreEqual(1.0, persistent.HeightZOffset, 1e-12);
+            Assert.AreEqual(0.0, none.HeightZOffset, 1e-12);
+            foreach (var age in new[] { 0.5, 3.0, 5.0, 12.0, 19.0, 30.0 })
+            {
+                var median = AppearanceProjector.Project(blueprint, age).Body.Proportions.HeightCm;
+                Assert.AreEqual(median, AppearanceProjector.Project(blueprint, age, none).Body.Proportions.HeightCm, 0.0, $"Persistence 0 changes nothing at {age}.");
+                Assert.IsTrue(AppearanceProjector.Project(blueprint, age, persistent).Body.Proportions.HeightCm < median - 1.0, $"A deficit of 1 z lowers the height at {age}.");
+            }
+
+            var adultZ = GrowthReference.HeightZ(SexBiology.Female, 19.0, AppearanceProjector.Project(blueprint, 30.0).Body.Proportions.HeightCm);
+            var at5 = AppearanceProjector.Project(blueprint, 5.0, new GrowthProfile(HeightZOffset: 1.0)).Body.Proportions.HeightCm;
+            Assert.AreEqual(GrowthReference.HeightCm(SexBiology.Female, 5.0, adultZ - 1.0), at5, 0.15, "Height at 5 years is the WHO height at (z - 1.0).");
         }
     }
 }

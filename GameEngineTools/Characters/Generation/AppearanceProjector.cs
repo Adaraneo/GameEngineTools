@@ -19,12 +19,13 @@ namespace GameEngineTools.Characters.Generation
         /// </summary>
         /// <param name="blueprint">Immutable genetic data generated once at character creation.</param>
         /// <param name="ageYears">Current age in years (fractional values supported).</param>
+        /// <param name="growth">The child's own puberty tempo, spurt velocity and height deficit; <c>null</c> is the median child.</param>
         /// <returns>Age-appropriate <see cref="PhysicalAppearance"/>.</returns>
-        public static PhysicalAppearance Project(GeneticBlueprint blueprint, double ageYears, double pubertyTimingYears = 0.0)
+        public static PhysicalAppearance Project(GeneticBlueprint blueprint, double ageYears, GrowthProfile? growth = null)
         {
             var juvVal = Juvenility(ageYears);
             var agingVal = AgingFactor(ageYears);
-            var heightCm = ProjectedHeightCm(blueprint, ageYears, pubertyTimingYears);
+            var heightCm = ProjectedHeightCm(blueprint, ageYears, growth ?? GrowthProfile.Median);
 
             var bodyLatent = blueprint.BodyLatent with
             {
@@ -91,11 +92,18 @@ namespace GameEngineTools.Characters.Generation
         /// Projects height from the blueprint's <c>HeightNorm</c>.
         /// Follows the WHO tables to 19, stable to ~65, slight decline after.
         /// </summary>
-        private static double ProjectedHeightCm(GeneticBlueprint blueprint, double ageYears, double pubertyTimingYears)
+        private static double ProjectedHeightCm(GeneticBlueprint blueprint, double ageYears, GrowthProfile growth)
         {
             // Determine adult height range from sex
             var (minH, maxH) = blueprint.Sex == SexBiology.Female ? (155.0, 175.0) : (165.0, 185.0);
             var adultHeight = (minH + maxH) * 0.5 + blueprint.BodyLatent.HeightNorm * (maxH - minH) * 0.5;
+
+            // A height deficit of early childhood is kept for good: the adult height is read at the lowered z.
+            var adultZ = ageYears >= GrowthReference.AdultAgeYears && growth.HeightZOffset <= 0.0 ? 0.0 : GrowthReference.HeightZ(blueprint.Sex, GrowthReference.AdultAgeYears, adultHeight);
+            if (growth.HeightZOffset > 0.0)
+            {
+                adultHeight = GrowthReference.HeightCm(blueprint.Sex, GrowthReference.AdultAgeYears, adultZ - growth.HeightZOffset);
+            }
 
             if (ageYears >= 65)
             {
@@ -108,9 +116,7 @@ namespace GameEngineTools.Characters.Generation
                 return Math.Round(adultHeight, 1);
 
             // WHO length and height for age: the child follows the percentile of its adult height, reached gradually in the first two years.
-            var adultZ = GrowthReference.HeightZ(blueprint.Sex, GrowthReference.AdultAgeYears, adultHeight);
-            var z = adultZ * GrowthReference.PercentileShare(ageYears);
-            return Math.Round(GrowthReference.HeightCm(blueprint.Sex, Math.Max(0.0, GrowthReference.MaturationAge(ageYears, pubertyTimingYears)), z), 1);
+            return Math.Round(GrowthReference.ChildHeightCm(blueprint.Sex, ageYears, adultZ, growth), 1);
         }
 
         /// <summary>
