@@ -508,12 +508,22 @@ namespace GameEngineTools.Characters.Engines.Physiology
         double ChildDependencyYears = 12.0,
         /// <summary>Length of the neonatal period in world days.</summary>
         double InfantNeonatalDays = 28.0,
-        /// <summary>Share of live births that die in the neonatal period: 51.1 per 1000 among the Tsimane (Gurven 2012, doi:10.1016/j.socscimed.2012.09.030).</summary>
+        /// <summary>Share of live births that die in the neonatal period: 51.1 per 1000 among the Tsimane (Gurven 2012, doi:10.1016/j.socscimed.2012.09.030); the rest of the first-year deaths follow from <see cref="InfantFirstYearDeathFraction"/>.</summary>
         double InfantNeonatalDeathFraction = 0.051,
-        /// <summary>Share of live births that die from the end of the neonatal period to the end of nursing; pick: the Tsimane post-neonatal rate of about 7 per 1000 per month (derived from 129 minus 51 per 1000 over 11 months, Gurven 2012) over the five remaining months.</summary>
-        double InfantPostNeonatalDeathFraction = 0.035,
+        /// <summary>Share of live births that die before the first birthday: about 27 percent for the environment of evolutionary adaptation (hunter-gatherers 26.8, historical populations 26.9; Volk and Atkinson 2013, doi:10.1016/j.evolhumbehav.2012.11.007; owner decision 2026-12-19). The post-neonatal hazard is solved from it and the neonatal share.</summary>
+        double InfantFirstYearDeathFraction = 0.27,
+        /// <summary>Share of live births that die before <see cref="ChildMortalityEndYears"/>: about 47.5 percent (hunter-gatherers 48.8, historical populations 46.2; Volk and Atkinson 2013, doi:10.1016/j.evolhumbehav.2012.11.007; owner decision 2026-12-19).</summary>
+        double ChildDeathFractionToEnd = 0.475,
+        /// <summary>Age in world years at which the baseline child mortality ends and the generic natural mortality takes over; the age of the pooled 47.5 percent (Volk and Atkinson 2013).</summary>
+        double ChildMortalityEndYears = 15.0,
+        /// <summary>Age in world years up to which the hazard of 1 to 15 years is the higher level; pick (the data give only the cumulative share, the hazard falls with age).</summary>
+        double ChildMortalityEarlyYears = 5.0,
+        /// <summary>Ratio of the hazard from 1 year to <see cref="ChildMortalityEarlyYears"/> to the hazard after it; pick (the two levels are solved from the cumulative target).</summary>
+        double ChildMortalityEarlyHazardRatio = 2.0,
         /// <summary>Mortality rate ratio of an infant whose mother has died, applied while it should be nursed: 4.16 in rural Guinea-Bissau (Masmas 2004, PMID 14989448; 2.32 in town); the excess falls mostly on children under 2 years.</summary>
         double OrphanedInfantMortalityRatio = 4.16,
+        /// <summary>Age in world years at which the orphan ratio has fallen to 1; pick: the ratio falls linearly from its nursing value, the effect of a mother's death being strongest in early childhood while other kin take over care after about 2 years (Sear and Mace 2008, doi:10.1016/j.evolhumbehav.2007.10.001).</summary>
+        double OrphanedMortalityEndYears = 5.0,
         /// <summary>Extra energy a pregnant woman needs per 24 real hours in the second trimester (energy expenditure plus deposition), kcal: 350 for normal-BMI women (Butte, Wong, Treuth et al. 2004, doi:10.1093/ajcn/79.6.1078; the first trimester is negligible); the reserve pays it less the fat she deposits (<c>GestationalBody.FatGainKg</c>).</summary>
         double PregnancySecondTrimesterKcalPerDay = 350.0,
         /// <summary>Extra energy a pregnant woman needs per 24 real hours in the third trimester, kcal: 500 for normal-BMI women (Butte 2004, doi:10.1093/ajcn/79.6.1078).</summary>

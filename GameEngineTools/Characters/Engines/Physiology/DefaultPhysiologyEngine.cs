@@ -811,7 +811,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
             #region Natural mortality check
 
             {
-                var infantRisk = InfantMath.HourlyRisk(ageDays, s.OrphanedInfant, BodyConfig);
+                var infantRisk = ChildMortalityMath.HourlyRisk(ageWorldYears, WWorld.Spec.Calendar.DaysInYear(now.Date.Year), s.OrphanedInfant, BodyConfig);
                 if (infantRisk > 0.0 && ctx.Random.Chance(1.0 - Math.Pow(1.0 - infantRisk, h)))
                 {
                     var infantCause = s.OrphanedInfant ? DeathCause.Starvation : DeathCause.SystemicFailure;

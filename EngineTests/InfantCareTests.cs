@@ -39,26 +39,6 @@ namespace EngineTests
         private static readonly WDateOnly Born = Now.Date;
 
         [TestMethod]
-        public void HourlyRisk_NeonatalPeriod_AddsUpToTheNeonatalShare()
-        {
-            var risk = InfantMath.HourlyRisk(1.0, orphaned: false, Cfg);
-
-            var survived = Math.Exp(-risk * Cfg.InfantNeonatalDays * WWorld.Spec.HoursPerDay);
-            Assert.AreEqual(1.0 - Cfg.InfantNeonatalDeathFraction, survived, 1e-9);
-        }
-
-        [TestMethod]
-        public void HourlyRisk_OrphanIsRaisedByTheRatio_AndNothingRemainsAfterNursing()
-        {
-            var normal = InfantMath.HourlyRisk(60.0, orphaned: false, Cfg);
-            var orphan = InfantMath.HourlyRisk(60.0, orphaned: true, Cfg);
-
-            Assert.IsTrue(normal > 0.0);
-            Assert.AreEqual(normal * Cfg.OrphanedInfantMortalityRatio, orphan, 1e-15);
-            Assert.AreEqual(0.0, InfantMath.HourlyRisk(Cfg.NursingDays, orphaned: true, Cfg), 1e-15);
-        }
-
-        [TestMethod]
         public void Tick_NursingInfant_AsksForMilk_HasNoReserve_AndIsNotHungry()
         {
             var engine = BuildEngine(SexBiology.Female, Born, Born);
