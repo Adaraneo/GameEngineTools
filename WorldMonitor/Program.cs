@@ -101,7 +101,7 @@ await using (var runtime = await GameEngineToolsRuntime.StartAsync(
             world.Orchestrator.OnTick(now, characters);
             if (options.Run.Births)
             {
-                WorldBirths.Introduce(now, characters, runtime.Services, world, scene, names);
+                collector.NewbornsThisTick = WorldBirths.Introduce(now, characters, runtime.Services, world, scene, names);
             }
 
             collector.Record(now, characters);

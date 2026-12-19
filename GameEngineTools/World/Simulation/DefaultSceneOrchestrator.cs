@@ -150,6 +150,9 @@ namespace GameEngineTools.World.Simulation
         /// <summary>The time of each infant's last routed milk request, so a request is routed once.</summary>
         private readonly Dictionary<HumanId, WDateTime> _nursedAt = new();
 
+        /// <summary>Infants fed by a living mother; they stay at her side and do not walk off on their own.</summary>
+        private readonly HashSet<HumanId> _nursedInfants = new();
+
         /// <summary>Deaths already routed to mourners — prevents re-delivering bereavement every tick.</summary>
         private readonly HashSet<HumanId> _bereavementRouted = new();
 
@@ -680,6 +683,7 @@ namespace GameEngineTools.World.Simulation
                     continue;
                 }
 
+                _nursedInfants.Add(child.Id);
                 child.ReceiveEvent(new MilkFed(now, child.Id, mother.Id, requested));
                 mother.ReceiveEvent(new LactationCost(now, mother.Id, child.Id, requested));
                 KeepWithMother(child, mother);
@@ -1710,6 +1714,10 @@ namespace GameEngineTools.World.Simulation
                 // Committed to an in-flight trip, or just arrived this substep → do not re-route.
                 if (_options.EnableTravelTime &&
                     (_inTransit.ContainsKey(character.Id) || arrivedThisSubstep.Contains(character.Id)))
+                    continue;
+
+                // A nursed infant stays where its mother puts it.
+                if (_nursedInfants.Contains(character.Id))
                     continue;
 
                 var moveTo = character.LastOutbox

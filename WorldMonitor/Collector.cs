@@ -119,6 +119,9 @@ namespace WorldMonitor
         /// <summary>Returns the location of a character (set by the host); used to say where a newborn stands.</summary>
         public Func<HumanId, string?>? LocationOf { get; set; }
 
+        /// <summary>The children introduced into the world this tick; the roster handed to <see cref="Record"/> does not hold them yet.</summary>
+        public IReadOnlyList<IHuman> NewbornsThisTick { get; set; } = Array.Empty<IHuman>();
+
         /// <summary>Hours two characters were awake in the same place (sampled at tick boundaries), by pair.</summary>
         public Dictionary<(HumanId, HumanId), double> PairHours { get; } = new();
 
@@ -437,7 +440,7 @@ namespace WorldMonitor
         private void RecordBirth(ChildBorn cb, IHuman mother, IReadOnlyList<IHuman> characters)
         {
             // The newborn is introduced before the collector runs and has not been described yet; it holds a child edge toward its mother.
-            var child = characters.FirstOrDefault(h => !People.ContainsKey(h.Id) && h.Snapshot.Relationships.Edges.TryGetValue(mother.Id, out var edge) && edge.KinRole == KinRole.Child);
+            var child = NewbornsThisTick.Concat(characters).FirstOrDefault(h => !People.ContainsKey(h.Id) && h.Snapshot.Relationships.Edges.TryGetValue(mother.Id, out var edge) && edge.KinRole == KinRole.Child);
             var father = characters.FirstOrDefault(h => h.Id == cb.ParentB);
             BirthLog.Add(new BirthRecord
             {
