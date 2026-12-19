@@ -23,6 +23,7 @@ namespace GameEngineTools.Characters.Core
     using GameEngineTools.Characters.Traits;
     using GameEngineTools.Logging;
     using GameEngineTools.World.Core.Astro;
+    using GameEngineTools.World.Core.Time;
     using GameEngineTools.World.Utils.Time;
     using Microsoft.Extensions.Logging;
 
@@ -288,6 +289,15 @@ namespace GameEngineTools.Characters.Core
 
                 return age;
             }
+        }
+
+        /// <summary>Age in world years with the fraction of the current year, from the day count of the calendar year.</summary>
+        private double ExactAgeYears()
+        {
+            var today = WDateTime.Now.Date;
+            var birth = Identity.BirthDate;
+            var days = today.DayIndex - birth.DayIndex;
+            return days < 0 ? 0.0 : days / (double)WWorld.Spec.Calendar.DaysInYear(today.Year);
         }
 
         /// <inheritdoc/>
@@ -647,8 +657,17 @@ namespace GameEngineTools.Characters.Core
         /// </summary>
         private void RefreshAppearance()
         {
-            _projectedAppearance = Generation.AppearanceProjector.Project(_geneticBlueprint, Age);
-            var view = Traits.AppearanceProjector.Compute(_projectedAppearance, Snapshot.Physiology, Biology, Snapshot.Physiology.Aging);
+            var exactAge = ExactAgeYears();
+            _projectedAppearance = Generation.AppearanceProjector.Project(_geneticBlueprint, exactAge);
+            double? growthBmi = null;
+            if (exactAge < Generation.GrowthReference.AdultAgeYears && Snapshot.Physiology.EnergyReserve is null)
+            {
+                // The child keeps the BMI percentile of its build (read against the adult table) once the first two years have settled it.
+                var constitutionZ = Generation.GrowthReference.BmiZ(Biology, Generation.GrowthReference.AdultAgeYears, Traits.AppearanceProjector.ConstitutionBmi(_projectedAppearance, Biology));
+                growthBmi = Generation.GrowthReference.Bmi(Biology, Math.Max(0.0, exactAge), constitutionZ * Generation.GrowthReference.PercentileShare(exactAge));
+            }
+
+            var view = Traits.AppearanceProjector.Compute(_projectedAppearance, Snapshot.Physiology, Biology, Snapshot.Physiology.Aging, growthBmi);
             _ctx.BodyMassKg = view.WeightKg - view.PregnancyMassKg;
             _ctx.HeightCm = _projectedAppearance.Body.Proportions.HeightCm;
             _ctx.BodyFatFraction = view.BodyFatPct / 100.0;

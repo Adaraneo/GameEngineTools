@@ -396,6 +396,20 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void Compute_ForAChildWithNoReserve_WeighsTheGivenWhoBmiTimesTheHeightSquared()
+        {
+            var engine = BuildEngine(SexBiology.Female, Born, Born);
+            var appearance = TestAppearanceFactory.Build(
+                heightCm: 60, frame: BodyFrame.Medium, skinTone: SkinTone.Light, eyeColor: EyeColor.Brown,
+                hairColor: HairColorNatural.Brown, hairType: HairType.Straight, faceShape: FaceShape.Oval,
+                shoulderBreadthCm: 20, hipBreadthCm: 18, noseProjection: 0.5, lipFullness: 0.5);
+
+            var view = GameEngineTools.Characters.Traits.AppearanceProjector.Compute(appearance, engine.State, SexBiology.Female, null, growthBmi: 16.5);
+
+            Assert.AreEqual(16.5 * 0.6 * 0.6, view.WeightKg, 0.06);
+        }
+
+        [TestMethod]
         public void Tick_Pregnancy_RecordsTheDaysPregnant_AndTheViewShowsTheMass()
         {
             var mother = BuildEngine(SexBiology.Female, Born.AddDays(-9000), Born);

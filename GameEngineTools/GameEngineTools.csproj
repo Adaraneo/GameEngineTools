@@ -41,6 +41,7 @@
     <!-- Shipped planets (World:Planet); an appsettings.World.<Name>.json next to the base file overrides them. -->
     <EmbeddedResource Include="Config\Planets\*.json" LogicalName="GameEngineTools.Planets.%(Filename)%(Extension)" />
     <EmbeddedResource Include="World\Data\Work\*.json" LogicalName="GameEngineTools.Work.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Characters\Generation\Growth\*.csv" LogicalName="GameEngineTools.Growth.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

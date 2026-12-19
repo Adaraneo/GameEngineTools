@@ -221,15 +221,21 @@ namespace GameEngineTools.Characters.Traits
             PhysicalAppearance trait,
             PhysiologyState physio,
             SexBiology biology,
-            PhysicalAgingState? aging = null)
+            PhysicalAgingState? aging = null,
+            double? growthBmi = null)
         {
             // Weight is outside the sim – it is expected you track it separately, or we approximate it from 2 indices:
             // Energy (long-term) and ImmuneLoad (short-term, worsens skin appearance).
             // Here we pick reasonable defaults; you can replace them with your own weight tracking.
-            var baselineBmi = BaselineBmiFor(trait.Body, biology);
-            var morphologyBmi = 18.5 + trait.Body.SoftTissue.Adiposity * 8.0 + trait.Body.SoftTissue.Muscularity * 2.2;
             var bmiJitter = (50 - physio.Energy) * 0.003; // nízká energie → mírně horší BMI proxy
-            var bmi = Math.Clamp((baselineBmi * 0.35) + (morphologyBmi * 0.65) + bmiJitter, 16.0, 30.0);
+            var bmi = Math.Clamp(ConstitutionBmi(trait, biology) + bmiJitter, 16.0, 30.0);
+
+            // A growing child with no energy reserve of its own has the WHO BMI for its age (see GrowthReference), not the adult estimate.
+            if (growthBmi is { } growing)
+            {
+                bmi = growing;
+            }
+
             var heightCm = trait.Body.Proportions.HeightCm;
             var weight = bmi * Math.Pow(heightCm / 100.0, 2);
 
@@ -309,6 +315,14 @@ namespace GameEngineTools.Characters.Traits
                 PregnancyMassKg: Math.Round(pregnancyMass, 2),
                 BreastVolumeChangeMl: Math.Round(GestationalBody.BreastVolumeChangeMl(physio.Pregnancy, physio.Postpartum), 1)
             );
+        }
+
+        /// <summary>The BMI the body build points to before any reserve or energy effect: a mix of the sex and robustness baseline and the soft-tissue morphology.</summary>
+        public static double ConstitutionBmi(PhysicalAppearance trait, SexBiology biology)
+        {
+            var baselineBmi = BaselineBmiFor(trait.Body, biology);
+            var morphologyBmi = 18.5 + trait.Body.SoftTissue.Adiposity * 8.0 + trait.Body.SoftTissue.Muscularity * 2.2;
+            return (baselineBmi * 0.35) + (morphologyBmi * 0.65);
         }
 
         private static double BaselineBmiFor(BodyMorphology body, SexBiology biology)

@@ -89,7 +89,7 @@ namespace GameEngineTools.Characters.Generation
 
         /// <summary>
         /// Projects height from the blueprint's <c>HeightNorm</c>.
-        /// Grows until ~18, stable to ~65, slight decline after.
+        /// Follows the WHO tables to 19, stable to ~65, slight decline after.
         /// </summary>
         private static double ProjectedHeightCm(GeneticBlueprint blueprint, double ageYears)
         {
@@ -104,13 +104,13 @@ namespace GameEngineTools.Characters.Generation
                 return Math.Round(adultHeight - loss, 1);
             }
 
-            if (ageYears >= 18)
+            if (ageYears >= GrowthReference.AdultAgeYears)
                 return Math.Round(adultHeight, 1);
 
-            // Growth curve: baby ~50 cm, reaches full height at 18
-            var minBabyHeight = blueprint.Sex == SexBiology.Female ? 49.0 : 50.0;
-            var growthT = Math.Pow(Math.Max(0, ageYears) / 18.0, 0.55);
-            return Math.Round(minBabyHeight + growthT * (adultHeight - minBabyHeight), 1);
+            // WHO length and height for age: the child follows the percentile of its adult height, reached gradually in the first two years.
+            var adultZ = GrowthReference.HeightZ(blueprint.Sex, GrowthReference.AdultAgeYears, adultHeight);
+            var z = adultZ * GrowthReference.PercentileShare(ageYears);
+            return Math.Round(GrowthReference.HeightCm(blueprint.Sex, Math.Max(0.0, ageYears), z), 1);
         }
 
         /// <summary>

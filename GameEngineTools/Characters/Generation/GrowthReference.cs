@@ -1,0 +1,53 @@
+// GrowthReference.cs
+// Copyright (c) 50PSoftware
+
+namespace GameEngineTools.Characters.Generation
+{
+    using System;
+    using GameEngineTools.Characters.Core;
+
+    /// <summary>Height and BMI of a child by age and sex from the WHO Child Growth Standards (0 to 5 years) joined to the WHO Growth Reference (5 to 19 years); ages are in world years.</summary>
+    public static class GrowthReference
+    {
+        /// <summary>Reference days in one world year: the tables are in days and months of 365.25 days, a world year of growth maps onto one reference year.</summary>
+        public const double ReferenceDaysPerYear = 365.25;
+
+        /// <summary>Age in years at which the tables end and the adult height of a blueprint is read.</summary>
+        public const double AdultAgeYears = 19.0;
+
+        private static readonly Lazy<GrowthTable> HeightBoys = new(() => GrowthTable.Load("height", "boys"));
+        private static readonly Lazy<GrowthTable> HeightGirls = new(() => GrowthTable.Load("height", "girls"));
+        private static readonly Lazy<GrowthTable> BmiBoys = new(() => GrowthTable.Load("bmi", "boys"));
+        private static readonly Lazy<GrowthTable> BmiGirls = new(() => GrowthTable.Load("bmi", "girls"));
+
+        /// <summary>Length or height in cm at the age and z-score; a sex that is neither male nor female gets the mean of both tables.</summary>
+        public static double HeightCm(SexBiology sex, double ageYears, double z)
+            => Blend(sex, HeightBoys.Value, HeightGirls.Value, table => table.ValueAt(Days(ageYears), z));
+
+        /// <summary>BMI in kg/m² at the age and z-score; a sex that is neither male nor female gets the mean of both tables.</summary>
+        public static double Bmi(SexBiology sex, double ageYears, double z)
+            => Blend(sex, BmiBoys.Value, BmiGirls.Value, table => table.ValueAt(Days(ageYears), z));
+
+        /// <summary>The z-score of a height at the age.</summary>
+        public static double HeightZ(SexBiology sex, double ageYears, double heightCm)
+            => Blend(sex, HeightBoys.Value, HeightGirls.Value, table => table.ZOf(Days(ageYears), heightCm));
+
+        /// <summary>The z-score of a BMI at the age.</summary>
+        public static double BmiZ(SexBiology sex, double ageYears, double bmi)
+            => Blend(sex, BmiBoys.Value, BmiGirls.Value, table => table.ZOf(Days(ageYears), bmi));
+
+        /// <summary>Share of the adult z-score a child has at the age: 0.3 at birth rising linearly to 1 at 2 years, a pick (children settle on their own percentile mostly in the first two years).</summary>
+        public static double PercentileShare(double ageYears)
+            => 0.3 + 0.7 * Math.Clamp(ageYears / 2.0, 0.0, 1.0);
+
+        private static double Days(double ageYears) => ageYears * ReferenceDaysPerYear;
+
+        private static double Blend(SexBiology sex, GrowthTable boys, GrowthTable girls, Func<GrowthTable, double> read)
+            => sex switch
+            {
+                SexBiology.Male => read(boys),
+                SexBiology.Female => read(girls),
+                _ => 0.5 * (read(boys) + read(girls))
+            };
+    }
+}
