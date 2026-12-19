@@ -672,6 +672,11 @@ namespace GameEngineTools.World.Simulation
                 if (mother is null || _dead.Contains(mother.Id))
                 {
                     child.ReceiveEvent(new InfantOrphaned(now, child.Id));
+                    using (_log.BeginCharacterScope(child.Id.Value, "SceneOrchestrator"))
+                    {
+                        _log.InfantOrphanRouted(child.Id.Value.ToString(), mother is null ? "MotherUnknown" : "MotherDead", mother?.Id.Value.ToString() ?? "-");
+                    }
+
                     continue;
                 }
 
@@ -706,10 +711,15 @@ namespace GameEngineTools.World.Simulation
             }
 
             var motherLocation = _locationService.GetLocation(mother.Id);
-            if (motherLocation is not null && _locationService.GetLocation(child.Id) != motherLocation)
+            var childLocation = _locationService.GetLocation(child.Id);
+            if (motherLocation is not null && childLocation != motherLocation)
             {
                 _locationService.MoveCharacter(child.Id, motherLocation);
                 _fullyMetLocations.Remove(motherLocation);
+                using (_log.BeginCharacterScope(child.Id.Value, "SceneOrchestrator"))
+                {
+                    _log.NewbornPlacedWithMother(child.Id.Value.ToString(), mother.Id.Value.ToString(), childLocation ?? "unplaced", motherLocation);
+                }
             }
         }
 

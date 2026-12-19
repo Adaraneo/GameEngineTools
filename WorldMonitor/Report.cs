@@ -130,6 +130,16 @@ namespace WorldMonitor
                 sb.AppendLine($"- NeedSocial mean: {first.NeedSocial:F0} -> {last.NeedSocial:F0}; energy mean: {first.Energy:F0} -> {last.Energy:F0}; max interest drift: {last.InterestDrift:F3}");
             }
 
+            if (c.BirthLog.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("## Births");
+                sb.AppendLine("| day | mother | father | child | child at | fate |");
+                sb.AppendLine("|---|---|---|---|---|---|");
+                foreach (var b in c.BirthLog)
+                    sb.AppendLine($"| {b.Day} | {b.Mother} | {b.Father} | {b.Child} | {b.ChildLocation} | {(b.DiedOnDay is { } died ? $"dead day {died} ({b.DeathCause}), aged {died - b.Day} days" : "alive")} |");
+            }
+
             if (c.DeathLog.Count > 0)
             {
                 sb.AppendLine();

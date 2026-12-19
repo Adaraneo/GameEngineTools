@@ -293,6 +293,7 @@ const MARKER_EVENT_IDS = new Set([
   2017,        // Reputation prior applied at first impression
   1017,        // Dark Core modifier applied (antagonism / prosocial penalty)
   1700, 1701,  // Travel departed / arrived
+  1800, 1801, 1802,  // Birth / newborn placed / infant orphaned
 ]);
 export function buildEventMarkers(...lists) {
   const out = [];

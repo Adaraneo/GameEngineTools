@@ -10,6 +10,7 @@ namespace WorldMonitor
     using GameEngineTools.Characters.Engines.Interactions;
     using GameEngineTools.Characters.Engines.Objects;
     using GameEngineTools.Characters.Engines.Physiology;
+    using GameEngineTools.Characters.Engines.Relationships;
     using GameEngineTools.Characters.Engines.SelfConcept;
     using GameEngineTools.Characters.Traits;
     using GameEngineTools.World.Core.Time;
@@ -63,6 +64,19 @@ namespace WorldMonitor
     /// <summary>One death seen during the run.</summary>
     public sealed record DeathRecord(int Day, string Who, string Cause, string Context);
 
+    /// <summary>One birth seen during the run, with the child's fate filled in when it dies.</summary>
+    public sealed class BirthRecord
+    {
+        public int Day;
+        public string Mother = "?";
+        public string Father = "?";
+        public string Child = "?";
+        public HumanId? ChildId;
+        public string ChildLocation = "unplaced";
+        public int? DiedOnDay;
+        public string? DeathCause;
+    }
+
     /// <summary>Per-world-day counters taken at every tick.</summary>
     public sealed class DayCounters
     {
@@ -100,6 +114,10 @@ namespace WorldMonitor
         public List<Sample> Samples { get; } = new();
         public Dictionary<HumanId, PersonRecord> People { get; } = new();
         public List<DeathRecord> DeathLog { get; } = new();
+        public List<BirthRecord> BirthLog { get; } = new();
+
+        /// <summary>Returns the location of a character (set by the host); used to say where a newborn stands.</summary>
+        public Func<HumanId, string?>? LocationOf { get; set; }
 
         /// <summary>Hours two characters were awake in the same place (sampled at tick boundaries), by pair.</summary>
         public Dictionary<(HumanId, HumanId), double> PairHours { get; } = new();
@@ -270,7 +288,7 @@ namespace WorldMonitor
                 LocationTicks[location] = LocationTicks.GetValueOrDefault(location) + 1;
 
                 NoteSleepStart(c, asleep, atHome, surface.HasPrivacy);
-                CountEvents(c);
+                CountEvents(c, characters);
             }
 
             var tickHours = _lastTickTime is { } previous ? WDateTime.Difference(now, previous).TotalHours : 0.0;
@@ -330,7 +348,7 @@ namespace WorldMonitor
             SleepStarts[key] = SleepStarts.GetValueOrDefault(key) + 1;
         }
 
-        private void CountEvents(IHuman c)
+        private void CountEvents(IHuman c, IReadOnlyList<IHuman> characters)
         {
             foreach (var e in c.LastOutbox)
             {
@@ -389,10 +407,17 @@ namespace WorldMonitor
                         break;
                     case ChildBorn cb when _seenOther.Add((cb.OccurredAt.WorldTicks, cb.ParentA, e.GetType())):
                         Births++;
+                        RecordBirth(cb, c, characters);
                         break;
                     case CharacterDied cd when _seenOther.Add((cd.OccurredAt.WorldTicks, cd.VictimId, e.GetType())):
                         Deaths++;
                         _dead.Add(cd.VictimId);
+                        if (BirthLog.FirstOrDefault(b => b.ChildId == cd.VictimId) is { } deadBirth)
+                        {
+                            deadBirth.DiedOnDay = (int)WorldDays;
+                            deadBirth.DeathCause = cd.Cause.ToString();
+                        }
+
                         if (People.TryGetValue(cd.VictimId, out var victim))
                         {
                             victim.DiedOnDay = (int)WorldDays;
@@ -407,6 +432,22 @@ namespace WorldMonitor
                         break;
                 }
             }
+        }
+
+        private void RecordBirth(ChildBorn cb, IHuman mother, IReadOnlyList<IHuman> characters)
+        {
+            // The newborn is introduced before the collector runs and has not been described yet; it holds a child edge toward its mother.
+            var child = characters.FirstOrDefault(h => !People.ContainsKey(h.Id) && h.Snapshot.Relationships.Edges.TryGetValue(mother.Id, out var edge) && edge.KinRole == KinRole.Child);
+            var father = characters.FirstOrDefault(h => h.Id == cb.ParentB);
+            BirthLog.Add(new BirthRecord
+            {
+                Day = (int)WorldDays,
+                Mother = mother.Identity.FirstName.Original,
+                Father = father?.Identity.FirstName.Original ?? "?",
+                Child = child?.Identity.FirstName.Original ?? "?",
+                ChildId = child?.Id,
+                ChildLocation = (child is null ? null : LocationOf?.Invoke(child.Id)) ?? "unplaced",
+            });
         }
 
         private static PersonRecord Describe(IHuman c) => new()

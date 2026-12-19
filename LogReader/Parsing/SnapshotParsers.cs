@@ -25,6 +25,7 @@ public static class SnapshotParsers
     private static readonly Regex AllostaticRe = Js.Re($@"AllostaticLoad\s+crossed\s+([\d.,]+):\s*([\d.,]+){Arr}([\d.,]+)\s*\(cortisol=([\d.,]+)\)");
     private static readonly Regex DeathRe = Js.Re(@"died of (\w+) at age (\d+) \(risk\/h=([\d.,]+)\)");
     private static readonly Regex DeathTailRe = Js.Re(@"Bmi:([\d.,]+)\s+StarveRisk:([\d.,]+)");
+    private static readonly Regex DeathInfantRe = Js.Re(@"AgeDays:(\d+)\s+Orphaned:(true|false)");
     private static readonly Regex ValuesSnapRe = Js.Re(@"Ben:([\d.,]+)\s+Uni:([\d.,]+)\s+SelfDir:([\d.,]+)\s+Stim:([\d.,]+)\s+Hed:([\d.,]+)\s+Ach:([\d.,]+)\s+Pow:([\d.,]+)\s+Sec:([\d.,]+)\s+Conf:([\d.,]+)\s+Trad:([\d.,]+)\s+\|\s+base\s+Ben:([\d.,]+)\s+Uni:([\d.,]+)\s+SelfDir:([\d.,]+)\s+Stim:([\d.,]+)\s+Hed:([\d.,]+)\s+Ach:([\d.,]+)\s+Pow:([\d.,]+)\s+Sec:([\d.,]+)\s+Conf:([\d.,]+)\s+Trad:([\d.,]+)");
     private static readonly Regex OtherParentRe = Js.Re(@"otherParent=([0-9a-f-]+)");
     private static readonly Regex ResultRe = Js.Re(@"result=(\w+)");
@@ -292,8 +293,8 @@ public static class SnapshotParsers
     public static JsonObject? ParseNaturalDeath(LogEntry e)
     {
         if (e.EventId != 5007) return null;
-        string? cause; double? age, risk, bmi = null, starveRisk = null;
-        if (e.Payload is { } p) { cause = p.S("Cause"); age = Js.ToInt(p.Get("Age")); risk = Js.Num(p.Get("Risk")); bmi = Js.Num(p.Get("Bmi")); starveRisk = Js.Num(p.Get("StarvationRiskPerHour")); }
+        string? cause; double? age, risk, bmi = null, starveRisk = null, ageDays = null; bool? orphaned = null;
+        if (e.Payload is { } p) { ageDays = Js.ToInt(p.Get("AgeDays")); orphaned = p.Get("Orphaned") is { } ob ? Js.IsTrue(ob) : null; cause = p.S("Cause"); age = Js.ToInt(p.Get("Age")); risk = Js.Num(p.Get("Risk")); bmi = Js.Num(p.Get("Bmi")); starveRisk = Js.Num(p.Get("StarvationRiskPerHour")); }
         else
         {
             var m = Js.Match(e.Message, DeathRe);
@@ -301,10 +302,11 @@ public static class SnapshotParsers
             cause = m[1]; age = m.I(2); risk = m.D(3);
             var tail = Js.Match(e.Message, DeathTailRe);
             if (tail != null) { bmi = tail.D(1); starveRisk = tail.D(2); }
+            if (Js.Match(e.Message, DeathInfantRe) is { } inf) { ageDays = inf.I(1); orphaned = inf[2]!.ToLowerInvariant() == "true"; }
         }
         return new JsonObject
         {
-            ["eventId"] = 5007, ["worldTime"] = e.WorldTimeText, ["cause"] = cause, ["age"] = age, ["riskPerHour"] = risk, ["bmi"] = bmi, ["starvationRiskPerHour"] = starveRisk,
+            ["eventId"] = 5007, ["worldTime"] = e.WorldTimeText, ["cause"] = cause, ["age"] = age, ["riskPerHour"] = risk, ["bmi"] = bmi, ["starvationRiskPerHour"] = starveRisk, ["ageDays"] = ageDays, ["orphaned"] = orphaned,
             ["icon"] = "\U0001F480", ["label"] = $"Died of {cause} aged {(age == null ? "NaN" : Js.Fmt(age.Value))}", ["level"] = "danger",
         };
     }

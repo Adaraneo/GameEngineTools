@@ -62,7 +62,7 @@ public sealed class CharAccumulator
 
     private static readonly string[] ListNames =
     {
-        "physio.snapshots", "physio.energyByAction", "physio.sleepEvents", "physio.cycle", "physio.actions", "physio.reproEvents", "physio.hormones", "psych.snapshots", "psych.psychEvents", "psych.selfConcept", "psych.interests", "psych.darkCoreSnapshots", "psych.needAppraisal", "psych.valuesSnapshots", "behav.snapshots", "behav.actions", "behav.habits", "behav.decisions", "behav.plans", "behav.darkCoreEvents", "behav.travelEvents", "behavCandidates", "behavRunning", "behavCooldowns", "schedSysEvts", "mem.encoded", "mem.consolidated", "mem.reconsolidated", "mem.beliefUpdates", "goalEvts", "locContextEvts", "locMoveEvts", "locObjEvts", "schedEvts", "relEdges", "relApplies", "relLogEvts", "int1201Evts", "int1202Evts", "int1203Evts", "intContexts", "intentEvts", "valuesEvts", "dialogueEvts", "objUsedEvts", "objRespawnEvts",
+        "physio.snapshots", "physio.energyByAction", "physio.sleepEvents", "physio.cycle", "physio.actions", "physio.reproEvents", "physio.hormones", "psych.snapshots", "psych.psychEvents", "psych.selfConcept", "psych.interests", "psych.darkCoreSnapshots", "psych.needAppraisal", "psych.valuesSnapshots", "behav.snapshots", "behav.actions", "behav.habits", "behav.decisions", "behav.plans", "behav.darkCoreEvents", "behav.travelEvents", "behav.birthEvents", "behavCandidates", "behavRunning", "behavCooldowns", "schedSysEvts", "mem.encoded", "mem.consolidated", "mem.reconsolidated", "mem.beliefUpdates", "goalEvts", "locContextEvts", "locMoveEvts", "locObjEvts", "schedEvts", "relEdges", "relApplies", "relLogEvts", "int1201Evts", "int1202Evts", "int1203Evts", "intContexts", "intentEvts", "valuesEvts", "dialogueEvts", "objUsedEvts", "objRespawnEvts",
     };
 
     // Named lists (names double as the persisted keys).
@@ -89,6 +89,7 @@ public sealed class CharAccumulator
     private List<JsonObject> BehavPlans => L("behav.plans");
     private List<JsonObject> BehavDarkCore => L("behav.darkCoreEvents");
     private List<JsonObject> BehavTravel => L("behav.travelEvents");
+    private List<JsonObject> BehavBirth => L("behav.birthEvents");
     private List<JsonObject> BehavCandidates => L("behavCandidates");
     private List<JsonObject> BehavRunning => L("behavRunning");
     private List<JsonObject> BehavCooldowns => L("behavCooldowns");
@@ -203,6 +204,7 @@ public sealed class CharAccumulator
         }
         if (EventIds.Sched.Contains(eid)) PushR(ScheduleParsers.ParseSchedulerEvent(e), SchedSys);
         if (EventIds.Travel.Contains(eid)) PushR(MovementParsers.ParseTravelEvent(e), BehavTravel);
+        if (EventIds.Birth.Contains(eid)) PushR(BirthParsers.ParseBirthEvent(e), BehavBirth);
 
         if (eid == 3000) PushR(MemoryParsers.ParseEncoded(e), MemEncoded);
         if (eid == 3001) PushR(MemoryParsers.ParseConsolidated(e), MemConsolidated);
@@ -302,7 +304,7 @@ public sealed class CharAccumulator
         cache.Set("behav-full:" + id, new BehaviorData
         {
             Snapshots = BehavSnapshots, Actions = BehavActions, Habits = BehavHabits, Decisions = BehavDecisions, Plans = BehavPlans,
-            DarkCoreEvents = BehavDarkCore, TravelEvents = BehavTravel, Candidates = BehavCandidates, Running = BehavRunning,
+            DarkCoreEvents = BehavDarkCore, TravelEvents = BehavTravel, BirthEvents = BehavBirth, Candidates = BehavCandidates, Running = BehavRunning,
             Cooldowns = BehavCooldowns, ValuesEvents = ValuesEvts, Intents = intents,
         }, SnapCacheTtlMs);
         cache.Set("memory:" + id, new MemoryData

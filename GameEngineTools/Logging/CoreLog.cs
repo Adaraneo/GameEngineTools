@@ -145,7 +145,7 @@ namespace GameEngineTools.Logging
         [LoggerMessage(
             EventId = 5007,
             Level = LogLevel.Warning,
-            Message = "[PHYSIO/DEATH] {HumanId} died of {Cause} at age {Age} (risk/h={Risk:F5}) Bmi:{Bmi:F1} StarveRisk:{StarvationRiskPerHour:F5}.")]
+            Message = "[PHYSIO/DEATH] {HumanId} died of {Cause} at age {Age} (risk/h={Risk:F5}) Bmi:{Bmi:F1} StarveRisk:{StarvationRiskPerHour:F5} AgeDays:{AgeDays} Orphaned:{Orphaned}.")]
         public static partial void NaturalDeathOccurred(
             this ILogger logger,
             string HumanId,
@@ -153,7 +153,9 @@ namespace GameEngineTools.Logging
             int Age,
             double Risk,
             double Bmi,
-            double StarvationRiskPerHour);
+            double StarvationRiskPerHour,
+            long AgeDays,
+            bool Orphaned);
 
         /// <summary>Per-tick hormone snapshot (Estradiol/Progesterone) for characters with an active menstrual cycle.</summary>
         [LoggerMessage(
@@ -1689,6 +1691,50 @@ namespace GameEngineTools.Logging
             string Destination);
 
         #endregion Movement / Transit — 1700–1799
+
+        #region Births and newborn care — 1800–1899
+
+        /// <summary>A child was born and introduced into the world — links mother, father and child and says where the child stands.</summary>
+        [LoggerMessage(
+            EventId = 1800,
+            Level = LogLevel.Information,
+            Message = "[BIRTH] {HumanId} ({MotherName}) gave birth to {ChildId} ({ChildName}, {ChildSex}), father={FatherId} ({FatherName}), motherAt={MotherLocation}, childAt={ChildLocation}.")]
+        public static partial void ChildIntroduced(
+            this ILogger logger,
+            string HumanId,
+            string MotherName,
+            string ChildId,
+            string ChildName,
+            string ChildSex,
+            string FatherId,
+            string FatherName,
+            string MotherLocation,
+            string ChildLocation);
+
+        /// <summary>A nursing infant was moved to its mother's location by the scene (logged only on an actual move).</summary>
+        [LoggerMessage(
+            EventId = 1801,
+            Level = LogLevel.Information,
+            Message = "[NEWBORN] {HumanId} kept with mother {MotherId}, from={From}, to={To}.")]
+        public static partial void NewbornPlacedWithMother(
+            this ILogger logger,
+            string HumanId,
+            string MotherId,
+            string From,
+            string To);
+
+        /// <summary>The scene told an infant it is an orphan (its mother is dead or unknown).</summary>
+        [LoggerMessage(
+            EventId = 1802,
+            Level = LogLevel.Warning,
+            Message = "[NEWBORN] {HumanId} orphaned, reason={Reason}, mother={MotherId}.")]
+        public static partial void InfantOrphanRouted(
+            this ILogger logger,
+            string HumanId,
+            string Reason,
+            string MotherId);
+
+        #endregion Births and newborn care — 1800–1899
 
         #region Scheduler a infrastruktura
 

@@ -76,6 +76,16 @@ export async function loadBehavior() {
   } else {
     travelCard?.classList.add('d-none');
   }
+
+  // ── Births and newborn care ───────────────────────────────────────────────
+  const birthEvts = data.birthEvents ?? [];
+  const birthCard = document.getElementById('birthCard');
+  if (birthEvts.length > 0) {
+    birthCard?.classList.remove('d-none');
+    renderBirthEventLog('birthEventLog', birthEvts);
+  } else {
+    birthCard?.classList.add('d-none');
+  }
 }
 
 // ── Behavior helpers ──────────────────────────────────────────────────────────
@@ -691,6 +701,44 @@ export function renderTravelEventLog(containerId, events) {
       : '';
 
     tr.appendChild(tdT); tr.appendChild(tdK); tr.appendChild(tdD); tr.appendChild(tdE);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody); el.appendChild(table);
+  applyBrushFilter();
+}
+
+// ── Births and newborn care list ──────────────────────────────────────────────
+export function renderBirthEventLog(containerId, events) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  while (el.firstChild) el.removeChild(el.firstChild);
+
+  const table = document.createElement('table');
+  table.className = 'table table-sm table-hover mb-0 small';
+  const tbody = document.createElement('tbody');
+  const who = (name, id) => (name ? `${name} (${String(id ?? '').slice(0, 8)})` : String(id ?? '?').slice(0, 8));
+
+  for (const ev of events) {
+    const tr = document.createElement('tr');
+    markBrushable(tr, ev.worldTime);
+
+    const tdT = document.createElement('td'); tdT.className = 'text-nowrap text-muted'; tdT.style.width = '155px';
+    tdT.textContent = fmtWt(ev.worldTime);
+
+    const tdK = document.createElement('td'); tdK.style.width = '90px'; tdK.className = 'fw-semibold';
+    tdK.textContent = ev.kind === 'born' ? 'Born' : ev.kind === 'placed' ? 'Placed' : 'Orphaned';
+
+    const tdD = document.createElement('td');
+    if (ev.kind === 'born') {
+      tdD.textContent = `${who(ev.childName, ev.child)} ${ev.childSex ?? ''} — mother ${who(ev.motherName, ev.mother)}, father ${who(ev.fatherName, ev.father)}`
+        + ` — mother at ${ev.motherLocation ?? '?'}, child at ${ev.childLocation ?? '?'}`;
+    } else if (ev.kind === 'placed') {
+      tdD.textContent = `with mother ${String(ev.mother ?? '?').slice(0, 8)}: ${ev.from ?? '?'} -> ${ev.to ?? '?'}`;
+    } else {
+      tdD.textContent = `${ev.reason ?? '?'} (mother ${String(ev.mother ?? '?').slice(0, 8)})`;
+    }
+
+    tr.appendChild(tdT); tr.appendChild(tdK); tr.appendChild(tdD);
     tbody.appendChild(tr);
   }
   table.appendChild(tbody); el.appendChild(table);

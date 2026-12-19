@@ -100,6 +100,51 @@ public static class MovementParsers
     }
 }
 
+public static class BirthParsers
+{
+    private static readonly Regex BirthRe = Js.Re(@"(\S+) \((.*?)\) gave birth to (\S+) \((.*?), (\w+)\), father=(\S+) \((.*?)\), motherAt=(\S+), childAt=(\S+)\.");
+    private static readonly Regex PlacedRe = Js.Re(@"kept with mother (\S+), from=(\S+), to=(\S+)\.");
+    private static readonly Regex OrphanRe = Js.Re(@"orphaned, reason=(\S+), mother=(\S+)\.");
+
+    public static JsonObject? ParseBirthEvent(LogEntry e)
+    {
+        if (e.EventId is not (1800 or 1801 or 1802)) return null;
+        var msg = e.Message ?? "";
+        var kind = e.EventId == 1800 ? "born" : e.EventId == 1801 ? "placed" : "orphaned";
+        var o = new JsonObject
+        {
+            ["eventId"] = e.EventId, ["worldTime"] = e.WorldTimeText, ["kind"] = kind, ["message"] = msg,
+            ["level"] = kind == "orphaned" ? "warning" : "success",
+        };
+        var p = e.Payload;
+        switch (e.EventId)
+        {
+            case 1800 when p != null:
+                o["mother"] = p.Raw("HumanId"); o["motherName"] = p.Raw("MotherName"); o["child"] = p.Raw("ChildId"); o["childName"] = p.Raw("ChildName");
+                o["childSex"] = p.Raw("ChildSex"); o["father"] = p.Raw("FatherId"); o["fatherName"] = p.Raw("FatherName");
+                o["motherLocation"] = p.Raw("MotherLocation"); o["childLocation"] = p.Raw("ChildLocation");
+                break;
+            case 1800 when Js.Match(msg, BirthRe) is { } m:
+                o["mother"] = m[1]; o["motherName"] = m[2]; o["child"] = m[3]; o["childName"] = m[4]; o["childSex"] = m[5];
+                o["father"] = m[6]; o["fatherName"] = m[7]; o["motherLocation"] = m[8]; o["childLocation"] = m[9];
+                break;
+            case 1801 when p != null:
+                o["child"] = p.Raw("HumanId"); o["mother"] = p.Raw("MotherId"); o["from"] = p.Raw("From"); o["to"] = p.Raw("To");
+                break;
+            case 1801 when Js.Match(msg, PlacedRe) is { } m:
+                o["mother"] = m[1]; o["from"] = m[2]; o["to"] = m[3];
+                break;
+            case 1802 when p != null:
+                o["child"] = p.Raw("HumanId"); o["reason"] = p.Raw("Reason"); o["mother"] = p.Raw("MotherId");
+                break;
+            case 1802 when Js.Match(msg, OrphanRe) is { } m:
+                o["reason"] = m[1]; o["mother"] = m[2];
+                break;
+        }
+        return o;
+    }
+}
+
 public static class ObjectParsers
 {
     private static readonly Regex UseRe = Js.Re(@"used\s+(\S+)\s+\(([^)]+)\)\s+at\s+(\S+):\s+affordances=(\S+)\s+sat=([\d.,]+)\s+consumed=(true|false)");

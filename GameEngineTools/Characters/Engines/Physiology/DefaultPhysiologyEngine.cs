@@ -809,7 +809,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                     var infantCause = s.OrphanedInfant ? DeathCause.Starvation : DeathCause.SystemicFailure;
                     using (_log.BeginCharacterScope(ctx.Id.Value, nameof(DefaultPhysiologyEngine)))
                     {
-                        _log.NaturalDeathOccurred(ctx.Id.Value.ToString(), infantCause.ToString(), now.Date.Year - _birthDate.Year, infantRisk, 0.0, 0.0);
+                        _log.NaturalDeathOccurred(ctx.Id.Value.ToString(), infantCause.ToString(), now.Date.Year - _birthDate.Year, infantRisk, 0.0, 0.0, ageDays, s.OrphanedInfant);
                     }
 
                     State = s with { Status = StatusType.Dead };
@@ -837,7 +837,7 @@ namespace GameEngineTools.Characters.Engines.Physiology
                         using (_log.BeginCharacterScope(ctx.Id.Value, nameof(DefaultPhysiologyEngine)))
                         {
                             _log.NaturalDeathOccurred(ctx.Id.Value.ToString(), cause.ToString(), ageYears, risk,
-                                s.EnergyReserve is { } deathReserve ? EnergyMath.Bmi(deathReserve, bodyHeightCm) : 0.0, starvationRisk);
+                                s.EnergyReserve is { } deathReserve ? EnergyMath.Bmi(deathReserve, bodyHeightCm) : 0.0, starvationRisk, ageDays, s.OrphanedInfant);
                         }
                         State = s with { Status = StatusType.Dead };
                         outbox.Add(new CharacterDied(now, ctx.Id, cause));

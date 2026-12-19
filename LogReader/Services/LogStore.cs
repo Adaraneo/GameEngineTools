@@ -239,7 +239,7 @@ public sealed partial class LogStore
         var d = Cache.Get<BehaviorData>("behav-full:" + id);
         if (d == null)
         {
-            var cold = new HashSet<int>(EventIds.Behav.Concat(EventIds.Values).Concat(EventIds.DarkCoreMod).Concat(EventIds.Travel));
+            var cold = new HashSet<int>(EventIds.Behav.Concat(EventIds.Values).Concat(EventIds.DarkCoreMod).Concat(EventIds.Travel).Concat(EventIds.Birth));
             var raw = Files.ReadSnapshotEntries(id, e => cold.Contains(e.EventId ?? -1));
             d = new BehaviorData();
             foreach (var e in raw)
@@ -262,6 +262,7 @@ public sealed partial class LogStore
                     case 1211: Add(ValuesParsers.ParseCongruenceViolation(e), d.ValuesEvents); break;
                     case 1212: Add(ValuesParsers.ParseGuiltSpike(e), d.ValuesEvents); break;
                     case 1700 or 1701: Add(MovementParsers.ParseTravelEvent(e), d.TravelEvents); break;
+                    case 1800 or 1801 or 1802: Add(BirthParsers.ParseBirthEvent(e), d.BirthEvents); break;
                 }
             }
             Cache.Set("behav-full:" + id, d);

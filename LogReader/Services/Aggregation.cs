@@ -61,6 +61,7 @@ public sealed class BehaviorData
     public List<JsonObject> ValuesEvents { get; set; } = new();
     public List<JsonObject> DarkCoreEvents { get; set; } = new();
     public List<JsonObject> TravelEvents { get; set; } = new();
+    public List<JsonObject> BirthEvents { get; set; } = new();
 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<JsonObject>? Intents { get; set; }
@@ -158,6 +159,7 @@ public static class EventIds
     public static readonly HashSet<int> DarkCoreMod = new() { 1017 };
     public static readonly HashSet<int> Hormone = new() { 5600 };
     public static readonly HashSet<int> Travel = new() { 1700, 1701 };
+    public static readonly HashSet<int> Birth = new() { 1800, 1801, 1802 };
     public static readonly HashSet<int> NeedAppraisal = new() { 5210 };
     public static readonly HashSet<int> ValuesSnap = new() { 5700 };
     public static readonly HashSet<int> Dialogue = new() { 1220 };
@@ -174,7 +176,7 @@ public static class EventIds
         ("Sched", Sched), ("PsychNew", PsychNew), ("MemNew", MemNew), ("RelNew", RelNew), ("Interact", Interact), ("Values", Values),
         ("Obj", Obj), ("Scene", Scene), ("Self", Self), ("Life", Life), ("Interest", Interest), ("MutKnow", MutKnow),
         ("SocialCmp", SocialCmp), ("RepPrior", RepPrior), ("DarkCoreSnap", DarkCoreSnap), ("DarkCoreMod", DarkCoreMod),
-        ("Hormone", Hormone), ("Travel", Travel), ("NeedAppraisal", NeedAppraisal), ("ValuesSnap", ValuesSnap), ("Dialogue", Dialogue),
+        ("Hormone", Hormone), ("Travel", Travel), ("Birth", Birth), ("NeedAppraisal", NeedAppraisal), ("ValuesSnap", ValuesSnap), ("Dialogue", Dialogue),
     };
 }
 

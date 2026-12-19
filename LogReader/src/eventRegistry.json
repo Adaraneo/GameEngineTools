@@ -1868,6 +1868,97 @@
     ]
   },
   {
+    "id": 1800,
+    "kind": "ChildIntroduced",
+    "engine": "Unknown",
+    "scope": "character",
+    "level": "Information",
+    "payload": [
+      {
+        "name": "HumanId",
+        "type": "string"
+      },
+      {
+        "name": "MotherName",
+        "type": "string"
+      },
+      {
+        "name": "ChildId",
+        "type": "string"
+      },
+      {
+        "name": "ChildName",
+        "type": "string"
+      },
+      {
+        "name": "ChildSex",
+        "type": "string"
+      },
+      {
+        "name": "FatherId",
+        "type": "string"
+      },
+      {
+        "name": "FatherName",
+        "type": "string"
+      },
+      {
+        "name": "MotherLocation",
+        "type": "string"
+      },
+      {
+        "name": "ChildLocation",
+        "type": "string"
+      }
+    ]
+  },
+  {
+    "id": 1801,
+    "kind": "NewbornPlacedWithMother",
+    "engine": "Unknown",
+    "scope": "character",
+    "level": "Information",
+    "payload": [
+      {
+        "name": "HumanId",
+        "type": "string"
+      },
+      {
+        "name": "MotherId",
+        "type": "string"
+      },
+      {
+        "name": "From",
+        "type": "string"
+      },
+      {
+        "name": "To",
+        "type": "string"
+      }
+    ]
+  },
+  {
+    "id": 1802,
+    "kind": "InfantOrphanRouted",
+    "engine": "Unknown",
+    "scope": "character",
+    "level": "Warning",
+    "payload": [
+      {
+        "name": "HumanId",
+        "type": "string"
+      },
+      {
+        "name": "Reason",
+        "type": "string"
+      },
+      {
+        "name": "MotherId",
+        "type": "string"
+      }
+    ]
+  },
+  {
     "id": 2001,
     "kind": "RelEventReceived",
     "engine": "Relationships",
@@ -2958,6 +3049,14 @@
       {
         "name": "StarvationRiskPerHour",
         "type": "number"
+      },
+      {
+        "name": "AgeDays",
+        "type": "long"
+      },
+      {
+        "name": "Orphaned",
+        "type": "bool"
       }
     ]
   },
