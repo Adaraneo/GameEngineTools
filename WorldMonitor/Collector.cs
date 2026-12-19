@@ -119,6 +119,9 @@ namespace WorldMonitor
         /// <summary>Returns the location of a character (set by the host); used to say where a newborn stands.</summary>
         public Func<HumanId, string?>? LocationOf { get; set; }
 
+        /// <summary>Returns what the scene has given each weaned toddler (set by the host); read once at the end of the run.</summary>
+        public Func<IReadOnlyDictionary<HumanId, GameEngineTools.World.Simulation.ToddlerCareTotals>>? ToddlerCare { get; set; }
+
         /// <summary>The children introduced into the world this tick; the roster handed to <see cref="Record"/> does not hold them yet.</summary>
         public IReadOnlyList<IHuman> NewbornsThisTick { get; set; } = Array.Empty<IHuman>();
 

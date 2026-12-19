@@ -726,12 +726,14 @@ export function renderBirthEventLog(containerId, events) {
     tdT.textContent = fmtWt(ev.worldTime);
 
     const tdK = document.createElement('td'); tdK.style.width = '90px'; tdK.className = 'fw-semibold';
-    tdK.textContent = ev.kind === 'born' ? 'Born' : ev.kind === 'placed' ? 'Placed' : 'Orphaned';
+    tdK.textContent = ev.kind === 'born' ? 'Born' : ev.kind === 'placed' ? 'Placed' : ev.kind === 'care' ? 'Care' : 'Orphaned';
 
     const tdD = document.createElement('td');
     if (ev.kind === 'born') {
       tdD.textContent = `${who(ev.childName, ev.child)} ${ev.childSex ?? ''} — mother ${who(ev.motherName, ev.mother)}, father ${who(ev.fatherName, ev.father)}`
         + ` — mother at ${ev.motherLocation ?? '?'}, child at ${ev.childLocation ?? '?'}`;
+    } else if (ev.kind === 'care') {
+      tdD.textContent = `${ev.byMother ? 'mother' : 'caregiver'} ${String(ev.caregiver ?? '?').slice(0, 8)}: milk ${(ev.milkKcal ?? 0).toFixed(0)} kcal, food ${(ev.foodKcal ?? 0).toFixed(0)} kcal, water ${(ev.waterL ?? 0).toFixed(2)} L (${ev.requests ?? 0} requests, one day)`;
     } else if (ev.kind === 'placed') {
       tdD.textContent = `with mother ${String(ev.mother ?? '?').slice(0, 8)}: ${ev.from ?? '?'} -> ${ev.to ?? '?'}`;
     } else {

@@ -159,7 +159,7 @@ public static class EventIds
     public static readonly HashSet<int> DarkCoreMod = new() { 1017 };
     public static readonly HashSet<int> Hormone = new() { 5600 };
     public static readonly HashSet<int> Travel = new() { 1700, 1701 };
-    public static readonly HashSet<int> Birth = new() { 1800, 1801, 1802 };
+    public static readonly HashSet<int> Birth = new() { 1800, 1801, 1802, 1803 };
     public static readonly HashSet<int> NeedAppraisal = new() { 5210 };
     public static readonly HashSet<int> ValuesSnap = new() { 5700 };
     public static readonly HashSet<int> Dialogue = new() { 1220 };

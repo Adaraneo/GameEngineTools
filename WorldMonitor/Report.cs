@@ -134,10 +134,16 @@ namespace WorldMonitor
             {
                 sb.AppendLine();
                 sb.AppendLine("## Births");
-                sb.AppendLine("| day | mother | father | child | child at | fate |");
-                sb.AppendLine("|---|---|---|---|---|---|");
+                var care = c.ToddlerCare?.Invoke();
+                sb.AppendLine("| day | mother | father | child | child at | toddler care (days, kcal, water L) | fate |");
+                sb.AppendLine("|---|---|---|---|---|---|---|");
                 foreach (var b in c.BirthLog)
-                    sb.AppendLine($"| {b.Day} | {b.Mother} | {b.Father} | {b.Child} | {b.ChildLocation} | {(b.DiedOnDay is { } died ? $"dead day {died} ({b.DeathCause}), aged {died - b.Day} days" : "alive")} |");
+                {
+                    var given = b.ChildId is { } childId && care is not null && care.TryGetValue(childId, out var totals)
+                        ? $"{totals.Days} d, {totals.MilkKcal + totals.FoodKcal:F0} kcal, {totals.WaterL:F1} L"
+                        : "none";
+                    sb.AppendLine($"| {b.Day} | {b.Mother} | {b.Father} | {b.Child} | {b.ChildLocation} | {given} | {(b.DiedOnDay is { } died ? $"dead day {died} ({b.DeathCause}), aged {died - b.Day} days" : "alive")} |");
+                }
             }
 
             if (c.DeathLog.Count > 0)

@@ -1959,6 +1959,43 @@
     ]
   },
   {
+    "id": 1803,
+    "kind": "ToddlerCareGiven",
+    "engine": "Unknown",
+    "scope": "character",
+    "level": "Information",
+    "payload": [
+      {
+        "name": "HumanId",
+        "type": "string"
+      },
+      {
+        "name": "CaregiverId",
+        "type": "string"
+      },
+      {
+        "name": "ByMother",
+        "type": "bool"
+      },
+      {
+        "name": "Requests",
+        "type": "int"
+      },
+      {
+        "name": "MilkKcal",
+        "type": "number"
+      },
+      {
+        "name": "FoodKcal",
+        "type": "number"
+      },
+      {
+        "name": "WaterL",
+        "type": "number"
+      }
+    ]
+  },
+  {
     "id": 2001,
     "kind": "RelEventReceived",
     "engine": "Relationships",

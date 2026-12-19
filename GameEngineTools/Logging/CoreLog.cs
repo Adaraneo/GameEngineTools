@@ -1734,6 +1734,21 @@ namespace GameEngineTools.Logging
             string Reason,
             string MotherId);
 
+        /// <summary>One line per toddler per world day: who cared for it and the milk, food and water it was given (summed over the day's routed requests).</summary>
+        [LoggerMessage(
+            EventId = 1803,
+            Level = LogLevel.Information,
+            Message = "[TODDLERCARE] {HumanId} cared for by {CaregiverId}, byMother={ByMother}, requests={Requests}, milkKcal={MilkKcal:F0}, foodKcal={FoodKcal:F0}, waterL={WaterL:F2}.")]
+        public static partial void ToddlerCareGiven(
+            this ILogger logger,
+            string HumanId,
+            string CaregiverId,
+            bool ByMother,
+            int Requests,
+            double MilkKcal,
+            double FoodKcal,
+            double WaterL);
+
         #endregion Births and newborn care — 1800–1899
 
         #region Scheduler a infrastruktura

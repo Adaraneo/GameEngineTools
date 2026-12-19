@@ -105,16 +105,17 @@ public static class BirthParsers
     private static readonly Regex BirthRe = Js.Re(@"(\S+) \((.*?)\) gave birth to (\S+) \((.*?), (\w+)\), father=(\S+) \((.*?)\), motherAt=(\S+), childAt=(\S+)\.");
     private static readonly Regex PlacedRe = Js.Re(@"kept with mother (\S+), from=(\S+), to=(\S+)\.");
     private static readonly Regex OrphanRe = Js.Re(@"orphaned, reason=(\S+), mother=(\S+)\.");
+    private static readonly Regex CareRe = Js.Re(@"cared for by (\S+), byMother=(\w+), requests=(\d+), milkKcal=([\d.,]+), foodKcal=([\d.,]+), waterL=([\d.,]+)\.");
 
     public static JsonObject? ParseBirthEvent(LogEntry e)
     {
-        if (e.EventId is not (1800 or 1801 or 1802)) return null;
+        if (e.EventId is not (1800 or 1801 or 1802 or 1803)) return null;
         var msg = e.Message ?? "";
-        var kind = e.EventId == 1800 ? "born" : e.EventId == 1801 ? "placed" : "orphaned";
+        var kind = e.EventId == 1800 ? "born" : e.EventId == 1801 ? "placed" : e.EventId == 1803 ? "care" : "orphaned";
         var o = new JsonObject
         {
             ["eventId"] = e.EventId, ["worldTime"] = e.WorldTimeText, ["kind"] = kind, ["message"] = msg,
-            ["level"] = kind == "orphaned" ? "warning" : "success",
+            ["level"] = kind == "orphaned" ? "warning" : kind == "care" ? "info" : "success",
         };
         var p = e.Payload;
         switch (e.EventId)
@@ -139,6 +140,14 @@ public static class BirthParsers
                 break;
             case 1802 when Js.Match(msg, OrphanRe) is { } m:
                 o["reason"] = m[1]; o["mother"] = m[2];
+                break;
+            case 1803 when p != null:
+                o["child"] = p.Raw("HumanId"); o["caregiver"] = p.Raw("CaregiverId"); o["byMother"] = string.Equals(p.Get("ByMother")?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+                o["requests"] = Js.Num(p.Get("Requests")); o["milkKcal"] = Js.Num(p.Get("MilkKcal")); o["foodKcal"] = Js.Num(p.Get("FoodKcal")); o["waterL"] = Js.Num(p.Get("WaterL"));
+                break;
+            case 1803 when Js.Match(msg, CareRe) is { } m:
+                o["caregiver"] = m[1]; o["byMother"] = string.Equals(m[2], "true", StringComparison.OrdinalIgnoreCase); o["requests"] = m.D(3);
+                o["milkKcal"] = m.D(4); o["foodKcal"] = m.D(5); o["waterL"] = m.D(6);
                 break;
         }
         return o;

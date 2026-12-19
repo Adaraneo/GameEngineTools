@@ -150,6 +150,12 @@ namespace GameEngineTools.World.Simulation
         /// <summary>The time of each infant's last routed milk request, so a request is routed once.</summary>
         private readonly Dictionary<HumanId, WDateTime> _nursedAt = new();
 
+        /// <summary>The running care day of each toddler, logged as one summary line when the world day changes.</summary>
+        private readonly Dictionary<HumanId, ToddlerCareDay> _toddlerCareDay = new();
+
+        /// <summary>What each toddler has been given in total.</summary>
+        private readonly Dictionary<HumanId, ToddlerCareTotals> _toddlerCare = new();
+
         /// <summary>Infants without a living mother; nobody keeps them in place, so they may walk to water themselves.</summary>
         private readonly HashSet<HumanId> _orphanedInfants = new();
 
@@ -223,6 +229,8 @@ namespace GameEngineTools.World.Simulation
         private readonly Dictionary<HumanId, TransitState> _inTransit = new();
 
         /// <summary>A pending arrival: where the traveller is headed and when they get there.</summary>
+        private readonly record struct ToddlerCareDay(long DayIndex, HumanId Caregiver = default, bool ByMother = false, int Requests = 0, double MilkKcal = 0.0, double FoodKcal = 0.0, double WaterL = 0.0);
+
         private readonly record struct TransitState(string Origin, string Destination, WDateTime DepartAt, WDateTime ArriveAt);
 
         /// <summary>A resolved move destination together with the distance to travel to it.</summary>
@@ -655,6 +663,8 @@ namespace GameEngineTools.World.Simulation
         /// </summary>
         private void RouteNursing(WDateTime now, IReadOnlyList<IHuman> chars, IReadOnlyList<IHuman> living)
         {
+            var dayIndex = now.Date.DayIndex;
+            FlushToddlerCareDays(dayIndex);
             foreach (var child in living)
             {
                 var milk = 0.0;
@@ -717,12 +727,72 @@ namespace GameEngineTools.World.Simulation
                     caregiver.ReceiveEvent(new LactationCost(now, caregiver.Id, child.Id, milk));
                 }
 
+                if (toddler)
+                {
+                    TallyToddlerCare(child.Id, caregiver, mother is not null, dayIndex, milk, food, water);
+                }
+
                 if (food > 0.0 || water > 0.0)
                 {
                     child.ReceiveEvent(new CareFed(now, child.Id, caregiver.Id, food, water));
                 }
 
                 KeepWithMother(child, caregiver);
+            }
+        }
+
+        /// <summary>Adds a routed toddler request to the child's care day and totals; the log line comes when the day ends.</summary>
+        private void TallyToddlerCare(HumanId child, IHuman caregiver, bool byMother, long dayIndex, double milk, double food, double water)
+        {
+            if (!_toddlerCare.TryGetValue(child, out var totals))
+            {
+                totals = new ToddlerCareTotals();
+                _toddlerCare[child] = totals;
+            }
+
+            if (!_toddlerCareDay.TryGetValue(child, out var day) || day.DayIndex != dayIndex)
+            {
+                totals.Days++;
+                day = new ToddlerCareDay(dayIndex);
+            }
+
+            day = day with { Caregiver = caregiver.Id, ByMother = byMother, Requests = day.Requests + 1, MilkKcal = day.MilkKcal + milk, FoodKcal = day.FoodKcal + food, WaterL = day.WaterL + water };
+            _toddlerCareDay[child] = day;
+            totals.MilkKcal += milk;
+            totals.FoodKcal += food;
+            totals.WaterL += water;
+        }
+
+        /// <summary>Logs and drops the care days that ended before the given world day.</summary>
+        private void FlushToddlerCareDays(long dayIndex)
+        {
+            if (_toddlerCareDay.Count == 0)
+            {
+                return;
+            }
+
+            List<HumanId>? ended = null;
+            foreach (var pair in _toddlerCareDay)
+            {
+                if (pair.Value.DayIndex < dayIndex)
+                {
+                    (ended ??= new List<HumanId>()).Add(pair.Key);
+                }
+            }
+
+            if (ended is null)
+            {
+                return;
+            }
+
+            foreach (var child in ended)
+            {
+                var day = _toddlerCareDay[child];
+                _toddlerCareDay.Remove(child);
+                using (_log.BeginCharacterScope(child.Value, "SceneOrchestrator"))
+                {
+                    _log.ToddlerCareGiven(child.Value.ToString(), day.Caregiver.Value.ToString(), day.ByMother, day.Requests, day.MilkKcal, day.FoodKcal, day.WaterL);
+                }
             }
         }
 
@@ -1231,6 +1301,9 @@ namespace GameEngineTools.World.Simulation
 
         /// <summary>The loans of this scene so far (lent, refused, returned, overdue, failed searches).</summary>
         public ToolLoanStats ToolLoans { get; } = new();
+
+        /// <summary>What each weaned toddler has been given so far, by child.</summary>
+        public IReadOnlyDictionary<HumanId, ToddlerCareTotals> ToddlerCare => _toddlerCare;
 
         // When each (asker, owner) pair may be asked again; not persisted, like the other scene runtime sets.
         private readonly Dictionary<(HumanId Asker, HumanId Owner), WDateTime> _toolAskedUntil = new();

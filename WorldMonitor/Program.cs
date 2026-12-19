@@ -72,6 +72,7 @@ await using (var runtime = await GameEngineToolsRuntime.StartAsync(
     collector.FarmSampler = () => objects.GetAllObjects();
     collector.ToolStats = () => world.Orchestrator.ToolLoans;
     collector.LocationOf = id => world.Locations.GetLocation(id);
+    collector.ToddlerCare = () => world.Orchestrator.ToddlerCare;
 
     var worldConfig = options.Run.Seasons
         ? GameEngineTools.Config.WorldSettings.Load(Path.Combine(runDir, "appsettings.World.json"))

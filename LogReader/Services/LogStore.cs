@@ -262,7 +262,7 @@ public sealed partial class LogStore
                     case 1211: Add(ValuesParsers.ParseCongruenceViolation(e), d.ValuesEvents); break;
                     case 1212: Add(ValuesParsers.ParseGuiltSpike(e), d.ValuesEvents); break;
                     case 1700 or 1701: Add(MovementParsers.ParseTravelEvent(e), d.TravelEvents); break;
-                    case 1800 or 1801 or 1802: Add(BirthParsers.ParseBirthEvent(e), d.BirthEvents); break;
+                    case 1800 or 1801 or 1802 or 1803: Add(BirthParsers.ParseBirthEvent(e), d.BirthEvents); break;
                 }
             }
             Cache.Set("behav-full:" + id, d);
