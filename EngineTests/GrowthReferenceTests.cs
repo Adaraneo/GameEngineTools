@@ -71,5 +71,27 @@ namespace EngineTests
             Assert.AreEqual(1.0, GrowthReference.PercentileShare(2.0), 1e-9);
             Assert.AreEqual(1.0, GrowthReference.PercentileShare(10.0), 1e-9);
         }
+
+        [TestMethod]
+        public void MaturationAge_ShiftsThePubertyOnly_AndStaysMonotone()
+        {
+            Assert.AreEqual(5.0, GrowthReference.MaturationAge(5.0, 2.0), 1e-12, "No shift before 7 years.");
+            Assert.AreEqual(12.0 - 2.0, GrowthReference.MaturationAge(12.0, 2.0), 1e-12, "Full shift through puberty.");
+            Assert.AreEqual(19.0, GrowthReference.MaturationAge(19.0, -2.0), 1e-12, "No shift at the adult age.");
+            foreach (var timing in new[] { -3.0, -1.0, 2.0, 3.15 })
+            {
+                var previous = double.MinValue;
+                for (var age = 0.0; age <= 19.0; age += 0.1)
+                {
+                    var shifted = GrowthReference.MaturationAge(age, timing);
+                    Assert.IsTrue(shifted > previous, $"Maturation age must rise (timing {timing}, age {age:F1}).");
+                    previous = shifted;
+                }
+            }
+
+            var early = GrowthReference.HeightCm(SexBiology.Female, GrowthReference.MaturationAge(11.0, -1.5), 0.0);
+            var late = GrowthReference.HeightCm(SexBiology.Female, GrowthReference.MaturationAge(11.0, 1.5), 0.0);
+            Assert.IsTrue(early > late + 3.0, $"An early developer is taller at 11 than a late one ({early:F1} vs {late:F1}).");
+        }
     }
 }

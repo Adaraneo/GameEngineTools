@@ -900,7 +900,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
         /// <summary>The infant's mother has died while it should still be nursed; raises its mortality by <see cref="PhysiologyConfig.OrphanedInfantMortalityRatio"/>.</summary>
         bool OrphanedInfant = false,
         /// <summary>When this mother last gave milk; the lactation flag lapses a day after it.</summary>
-        WDateTime? LastNursedAt = null);
+        WDateTime? LastNursedAt = null,
+        /// <summary>Years this character's puberty comes later (positive) or earlier (negative) than the mean (menarche or male onset age minus its mean); shifts the growth spurt, see <see cref="Generation.GrowthReference.MaturationAge"/>.</summary>
+        double PubertyTimingYears = 0.0);
 
     /// <summary>
     /// The physiology engine — first stage of the per-character tick pipeline. Advances

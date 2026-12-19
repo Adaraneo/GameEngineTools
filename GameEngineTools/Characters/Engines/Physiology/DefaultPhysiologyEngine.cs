@@ -133,7 +133,9 @@ namespace GameEngineTools.Characters.Engines.Physiology
                 Cycle: initialCycle,
                 Nutrition: BodyConfig.EnableNutrition ? new NutritionState() : null,
                 Testosterone: initialTestosterone,
-                Aging: new PhysicalAgingState(AgeYears: now != default ? ComputeAgeYears(now) : 0));
+                Aging: new PhysicalAgingState(AgeYears: now != default ? ComputeAgeYears(now) : 0),
+                PubertyTimingYears: biology == SexBiology.Female ? _menarcheAge - BodyConfig.MenarcheMeanAge
+                    : biology == SexBiology.Male ? _pubertyOnsetAge - BodyConfig.MalePubertyOnsetMeanAge : 0.0);
 
             _mensesOn = initialCycle?.Phase == CyclePhase.Menses;
         }

@@ -36,6 +36,13 @@ namespace GameEngineTools.Characters.Generation
         public static double BmiZ(SexBiology sex, double ageYears, double bmi)
             => Blend(sex, BmiBoys.Value, BmiGirls.Value, table => table.ZOf(Days(ageYears), bmi));
 
+        /// <summary>Age on the reference curves of a child whose puberty is offset by the given years: the offset acts between 7 and 11 years, holds through puberty and fades out between 15 and 19 so that everyone reaches the same adult height.</summary>
+        public static double MaturationAge(double ageYears, double timingYears)
+        {
+            var weight = Math.Clamp((ageYears - 7.0) / 4.0, 0.0, 1.0) * Math.Clamp((AdultAgeYears - ageYears) / 4.0, 0.0, 1.0);
+            return ageYears - timingYears * weight;
+        }
+
         /// <summary>Weight gain of the median child at the age in grams per day: the centred difference of the median weight (median BMI times median height squared) over half a year.</summary>
         public static double WeightGainGramsPerDay(SexBiology sex, double ageYears)
         {
