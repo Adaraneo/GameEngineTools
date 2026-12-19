@@ -37,6 +37,17 @@ namespace EngineTests
         [TestMethod]
         public void ForcedPregnancy_EndsInABirth_ANursedChild_AndAMotherWhoNurses()
         {
+            RunBirth(placeNewborn: true);
+        }
+
+        [TestMethod]
+        public void ANewbornBornUnplaced_IsBroughtToItsMother_ByTheNursingRoute()
+        {
+            RunBirth(placeNewborn: false);
+        }
+
+        private void RunBirth(bool placeNewborn)
+        {
             var rngFactory = ServiceProvider.GetRequiredService<IRandomSourceFactory>();
             var factory = ServiceProvider.GetRequiredService<IHumanFactory>();
             var locations = (DefaultLocationService)ServiceProvider.GetRequiredService<ILocationService>();
@@ -104,8 +115,12 @@ namespace EngineTests
                     var newborn = introducer.TryIntroduce(mother, chars, now);
                     if (newborn is not null)
                     {
-                        locations.MoveCharacter(newborn.Id, locations.GetLocation(mother.Id)!);
-                        orchestrator.InvalidateLocation(locations.GetLocation(mother.Id)!);
+                        if (placeNewborn)
+                        {
+                            locations.MoveCharacter(newborn.Id, locations.GetLocation(mother.Id)!);
+                            orchestrator.InvalidateLocation(locations.GetLocation(mother.Id)!);
+                        }
+
                         scene!.AddCharacter(newborn);
                         children.Add(newborn);
                     }

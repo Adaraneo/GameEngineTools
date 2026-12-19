@@ -697,7 +697,7 @@ namespace GameEngineTools.World.Simulation
             return null;
         }
 
-        /// <summary>Places the nursing infant where its mother is, unless either is travelling or unplaced.</summary>
+        /// <summary>Places the nursing infant where its mother is (also a newborn born while she was unplaced), unless either is travelling.</summary>
         private void KeepWithMother(IHuman child, IHuman mother)
         {
             if (_inTransit.ContainsKey(child.Id) || _inTransit.ContainsKey(mother.Id))
@@ -706,7 +706,7 @@ namespace GameEngineTools.World.Simulation
             }
 
             var motherLocation = _locationService.GetLocation(mother.Id);
-            if (motherLocation is not null && _locationService.GetLocation(child.Id) is { } childLocation && childLocation != motherLocation)
+            if (motherLocation is not null && _locationService.GetLocation(child.Id) != motherLocation)
             {
                 _locationService.MoveCharacter(child.Id, motherLocation);
                 _fullyMetLocations.Remove(motherLocation);
