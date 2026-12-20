@@ -23,7 +23,7 @@ Several monitors can run at the same time (each uses about 80-90 MB and one core
 
 `--logs true` (or `WorldMonitor:WriteLogs`) writes the engine's JSONL logs of the run to `logs-<profile>-<time>/Characters` in the output folder, for LogReader or a grep; it is off by default because a long run writes a lot (debug level).
 
-Runs are not reproducible: the world and the orchestrator use unseeded random sources, so two runs of one profile differ (a stress mean of 3 or 23 on the last day is within what was seen).
+A run with `--seed N` (or `WorldMonitor:Seed`) is reproducible: people, ids, the scene orchestrator and the weather derive from the seed, so two runs of the same code and settings give identical samples and personality files (checked on 15 days; only the real-time duration line differs). Without a seed (the default, `Seed: null`) the random sources are unseeded and two runs of one profile differ (a stress mean of 3 or 23 on the last day is within what was seen). A change of code changes a seeded run too, so compare seeded runs only across code changes you mean to measure.
 
 The intimacy part lists outcomes by speech act (invitations split by privacy) and the characters' desire, closeness and invitations tried; a further table lists the closest pairs with the hours they were awake together and how many of those were in a place with privacy. The death log also carries each character's recent plan and place changes, so the cause of a death can be read off the report.
 
