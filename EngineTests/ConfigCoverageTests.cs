@@ -37,6 +37,7 @@ namespace EngineTests
             ("Characters", "Characters:SelfConcept", "SelfConceptConfig"),
             ("Characters", "Characters:Interests", "InterestConfig"),
             ("Characters", "Characters:SocialComparison", "SocialComparisonConfig"),
+            ("Characters", "Characters:Stadium", "StadiumThresholds"),
             ("Characters", "Characters:Status", "StatusConfig"),
             ("Characters", "Characters:Bereavement", "BereavementConfig"),
             ("Characters", "Characters:Fidelity", "CharacterFidelityConfig"),

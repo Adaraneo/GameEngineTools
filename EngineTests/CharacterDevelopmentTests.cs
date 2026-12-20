@@ -18,6 +18,7 @@ namespace EngineTests
     using GameEngineTools.Characters.Traits;
     using GameEngineTools.World.Core.Time;
     using GameEngineTools.World.Utils.Time;
+    using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.Logging;
     using Microsoft.Extensions.Options;
@@ -137,6 +138,37 @@ namespace EngineTests
 
             Assert.AreEqual(StadiumType.Child, byDefault);
             Assert.AreEqual(StadiumType.Baby, later);
+        }
+
+        [TestMethod]
+        public void StadiumThresholds_ConfigureMovesTheBoundaryForEveryLookup()
+        {
+            Assert.AreEqual(StadiumType.Child, StadiumResolver.Resolve(4));
+
+            StadiumThresholds.Configure(StadiumThresholds.Default with { ChildMin = 5 });
+
+            Assert.AreEqual(StadiumType.Baby, StadiumResolver.Resolve(4));
+            Assert.AreEqual(StadiumType.Baby, new DefaultCharacterDevelopmentPolicy().ResolveStadium(BabyContext(), WDateTime.New(104, 1, 2)));
+        }
+
+        [TestMethod]
+        public void StadiumThresholds_BindFromTheConfigurationSection()
+        {
+            var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Characters:Stadium:ChildMin"] = "5" })
+                .Build();
+            var provider = new ServiceCollection().AddOptions<StadiumThresholds>().Bind(config.GetSection("Characters:Stadium")).Services.BuildServiceProvider();
+
+            var bound = provider.GetRequiredService<IOptions<StadiumThresholds>>().Value;
+
+            Assert.AreEqual(5, bound.ChildMin);
+            Assert.AreEqual(12, bound.TeenagerMin);
+        }
+
+        [TestMethod]
+        public void StadiumThresholds_RejectsBoundariesThatDoNotRise()
+        {
+            Assert.ThrowsExactly<ArgumentException>(() => StadiumThresholds.Configure(StadiumThresholds.Default with { TeenagerMin = 2 }));
         }
 
         [TestMethod]

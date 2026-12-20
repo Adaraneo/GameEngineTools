@@ -15,7 +15,7 @@ namespace GameEngineTools.Characters.Core
     {
         /// <summary>
         /// Returns the <see cref="StadiumType"/> for a given age in years.
-        /// Uses default thresholds appropriate for a medieval fantasy setting.
+        /// Uses <see cref="StadiumThresholds.Current"/>, the boundaries from the configuration.
         /// </summary>
         /// <param name="ageYears">The character's age in whole years.</param>
         /// <param name="thresholds">
@@ -23,7 +23,7 @@ namespace GameEngineTools.Characters.Core
         /// </param>
         public static StadiumType Resolve(int ageYears, StadiumThresholds? thresholds = null)
         {
-            var t = thresholds ?? StadiumThresholds.Default;
+            var t = thresholds ?? StadiumThresholds.Current;
 
             return ageYears switch
             {

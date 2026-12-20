@@ -255,10 +255,6 @@ namespace GameEngineTools.Characters.Engines.Behavior
     double DrinkStartThirst = 40.0,
     /// <summary>Hunger from which a person starts to eat; same reasoning, about 3 meals a day with a meal ending at hunger 20. Pick.</summary>
     double EatStartHunger = 40.0,
-    /// <summary>Age in years at which the Baby stage ends and the Child stage begins; the behavior gate uses it (a design pick, the older value of <c>StadiumThresholds.Default</c>).</summary>
-    int ChildStageMinYears = 3,
-    /// <summary>Age in years at which the Child stage ends and the Teenager stage begins (a design pick, the older value of <c>StadiumThresholds.Default</c>).</summary>
-    int TeenagerStageMinYears = 12,
     /// <summary>Comma-separated actions whose utility is zeroed for a Child (a soft block: the candidate stays, it only loses arbitration); a design pick, adult production, trade and fighting.</summary>
     string ChildSoftBlockedActions = "Produce,Process,Buy,Sell,Barter,Fight,Build,Plough,Sow,Reap,Thresh,UseObject:Work")
     {

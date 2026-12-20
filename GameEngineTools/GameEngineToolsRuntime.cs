@@ -1,6 +1,7 @@
 // GameEngineToolsRuntime.cs
 // Copyright (c) 50PSoftware
 
+using GameEngineTools.Characters.Core;
 using GameEngineTools.Characters.Engines.Behavior;
 using GameEngineTools.Characters.Engines.Goals;
 using GameEngineTools.Characters.Engines.Interactions;
@@ -290,6 +291,7 @@ namespace GameEngineTools
             var spec = provider.GetRequiredService<WorldTimeSpec>();
             var clock = provider.GetRequiredService<IClock>();
             WWorld.Configure(spec, clock);
+            StadiumThresholds.Configure(provider.GetRequiredService<IOptions<StadiumThresholds>>().Value);
 
             // ── Inicializace manageru ─────────────────────────────────────────
             var manager = provider.GetRequiredService<IGameEngineToolsManager>();

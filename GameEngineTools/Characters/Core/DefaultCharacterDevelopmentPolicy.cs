@@ -13,12 +13,12 @@ namespace GameEngineTools.Characters.Core
     /// </summary>
     public sealed class DefaultCharacterDevelopmentPolicy : ICharacterDevelopmentPolicy
     {
-        private readonly StadiumThresholds _thresholds;
+        private readonly StadiumThresholds? _thresholds;
 
-        /// <summary>Creates the policy with the given stage boundaries, or <see cref="StadiumThresholds.Default"/> when none.</summary>
+        /// <summary>Creates the policy with the given stage boundaries, or <see cref="StadiumThresholds.Current"/> when none.</summary>
         public DefaultCharacterDevelopmentPolicy(StadiumThresholds? thresholds = null)
         {
-            _thresholds = thresholds ?? StadiumThresholds.Default;
+            _thresholds = thresholds;
         }
 
         #region ICharacterDevelopmentPolicy

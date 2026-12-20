@@ -111,8 +111,7 @@ namespace GameEngineTools.Characters.Engines.Behavior
             _sleepCoordinator = new DefaultSleepCoordinator(sleepCfg.Value, Config, loggerFactory);
             _intentManagementEngine = new DefaultIntentManagementEngine(loggerFactory.CreateLogger<DefaultIntentManagementEngine>());
             _arbitrationEngine = new DefaultActionArbitrationEngine(loggerFactory.CreateLogger<DefaultActionArbitrationEngine>());
-            var defaults = StadiumThresholds.Default;
-            _developmentPolicy = developmentPolicy ?? new DefaultCharacterDevelopmentPolicy(defaults with { ChildMin = Config.ChildStageMinYears, TeenagerMin = Config.TeenagerStageMinYears });
+            _developmentPolicy = developmentPolicy ?? new DefaultCharacterDevelopmentPolicy();
             _childSoftBlocked = new HashSet<string>(Config.ChildSoftBlockedActions.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
             _habitApplicabilityModulator = habitApplicabilityModulator ?? NoOpHabitApplicabilityModulator.Instance;
             _objectProvider = objectProvider;

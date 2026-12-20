@@ -114,6 +114,8 @@ namespace GameEngineTools.Characters.Hosting
             var socialComparisonOb = services.AddOptions<SocialComparisonConfig>();
             socialComparisonOb.BindConfiguration("Characters:SocialComparison");
 
+            services.AddOptions<StadiumThresholds>().BindConfiguration("Characters:Stadium");
+
             var statusOb = services.AddOptions<Engines.Status.StatusConfig>();
             statusOb.BindConfiguration("Characters:Status");
 

@@ -123,6 +123,7 @@ namespace EngineTests
         {
             // Reset WWorld so ambient configuration does not leak between tests
             WWorld.Reset();
+            GameEngineTools.Characters.Core.StadiumThresholds.Reset();
 
             // Same for the ambient dialogue interpreter (connotation flag must not leak either)
             SpeechActInterpretation.Reset();
