@@ -6,6 +6,7 @@ namespace EngineTests
     using GameEngineTools;
     using GameEngineTools.Characters.Core;
     using GameEngineTools.Characters.Engines.Behavior;
+    using GameEngineTools.Characters.Engines.Behavior.Modifiers;
     using GameEngineTools.Characters.Engines.Interactions;
     using GameEngineTools.Characters.Engines.Memory;
     using GameEngineTools.Characters.Engines.Physiology;
@@ -125,6 +126,22 @@ namespace EngineTests
 
             var committed = outbox.Drain().OfType<ActionCommitted>().ToList();
             Assert.IsFalse(committed.Any(ev => ev.ActionName is Work or Create or InviteIntimacy or ReachOut));
+        }
+
+        [TestMethod]
+        public void BehaviorEngine_BabyGateAlsoCatchesCandidatesAddedByModifiers()
+        {
+            var engine = new DefaultBehaviorEngine(
+                Options.Create(new BehaviorConfig()),
+                Options.Create(new SleepConfig()),
+                LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Warning)), EngineTests.Utils.TestWork.Catalog,
+                new DefaultCharacterDevelopmentPolicy());
+            engine.AddModifier(new InjectingModifier(Create));
+            var outbox = new EventCollector();
+
+            engine.Tick(WDateTime.New(100, 1, 1), WTimeSpan.FromHours(1), BabyContext(), outbox);
+
+            Assert.IsFalse(outbox.Drain().OfType<ActionCommitted>().Any(ev => ev.ActionName == Create), "A modifier added a forbidden action after the first gate.");
         }
 
         [TestMethod]
@@ -277,6 +294,21 @@ namespace EngineTests
                     hipBreadthCm: 38,
                     noseProjection: 0.5,
                     lipFullness: 0.55));
+        }
+
+        private sealed class InjectingModifier : IBehaviorModifierEngine
+        {
+            private readonly string _actionName;
+
+            public InjectingModifier(string actionName)
+            {
+                _actionName = actionName;
+            }
+
+            public void Modify(BehaviorContext context, List<BehaviorCandidate> candidates)
+            {
+                candidates.Add(new BehaviorCandidate(_actionName, 500.0, WTimeSpan.FromHours(1), BehaviorDomain.Competence));
+            }
         }
 
         private sealed class LocalHuman : IHuman

@@ -72,6 +72,11 @@ namespace WorldMonitor
         public string Father = "?";
         public string Child = "?";
         public HumanId? ChildId;
+        public HumanId? MotherId;
+        public int TicksWithMother;
+        public int TicksApart;
+        public string LastChildLocation = "?";
+        public string LastMotherLocation = "?";
         public string ChildLocation = "unplaced";
         public int? DiedOnDay;
         public string? DeathCause;
@@ -440,6 +445,35 @@ namespace WorldMonitor
             }
         }
 
+        private void TrackChildrenAgainstMothers()
+        {
+            foreach (var birth in BirthLog)
+            {
+                if (birth.ChildId is not { } childId || birth.MotherId is not { } motherId || _dead.Contains(childId) || _dead.Contains(motherId))
+                {
+                    continue;
+                }
+
+                var childAt = LocationOf?.Invoke(childId);
+                var motherAt = LocationOf?.Invoke(motherId);
+                if (childAt is null || motherAt is null)
+                {
+                    continue;
+                }
+
+                birth.LastChildLocation = childAt;
+                birth.LastMotherLocation = motherAt;
+                if (childAt == motherAt)
+                {
+                    birth.TicksWithMother++;
+                }
+                else
+                {
+                    birth.TicksApart++;
+                }
+            }
+        }
+
         private void RecordBirth(ChildBorn cb, IHuman mother, IReadOnlyList<IHuman> characters)
         {
             // The newborn is introduced before the collector runs and has not been described yet; it holds a child edge toward its mother.
@@ -452,6 +486,7 @@ namespace WorldMonitor
                 Father = father?.Identity.FirstName.Original ?? "?",
                 Child = child?.Identity.FirstName.Original ?? "?",
                 ChildId = child?.Id,
+                MotherId = mother.Id,
                 ChildLocation = (child is null ? null : LocationOf?.Invoke(child.Id)) ?? "unplaced",
             });
         }
@@ -473,6 +508,7 @@ namespace WorldMonitor
 
         private void UpdatePeople(int day, IReadOnlyList<IHuman> characters)
         {
+            TrackChildrenAgainstMothers();
             foreach (var c in characters)
             {
                 if (_dead.Contains(c.Id)) continue;

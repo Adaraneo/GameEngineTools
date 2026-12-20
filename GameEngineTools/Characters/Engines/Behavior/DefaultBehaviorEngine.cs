@@ -42,7 +42,7 @@ namespace GameEngineTools.Characters.Engines.Behavior
 
         private readonly ILogger _log;
         private readonly IReadOnlyList<IBehaviorNeedEngine> _needEngines;
-        private readonly IReadOnlyList<IBehaviorModifierEngine> _modifierEngines;
+        private readonly List<IBehaviorModifierEngine> _modifierEngines;
         private readonly ISleepCoordinator _sleepCoordinator;
         private readonly IIntentManagementEngine _intentManagementEngine;
         private readonly IActionArbitrationEngine _arbitrationEngine;
@@ -98,7 +98,7 @@ namespace GameEngineTools.Characters.Engines.Behavior
             _log = loggerFactory.CreateLogger<DefaultBehaviorEngine>();
             State = new BehaviorState(40, 30, 25, 50, 50, 35, null, new Dictionary<string, double>());
             _needEngines = new IBehaviorNeedEngine[] { new PhysiologicalNeedsEngine(), new SocialNeedsEngine(), new CompetenceNeedsEngine(), new AutonomyExplorationNeedsEngine(), new ContingencySearchEngine(workCatalog, economyCfg?.Value), new FieldWorkNeedEngine(workCatalog, cropCfg?.Value), new ToolCarryNeedEngine(workCatalog), new ToolReturnNeedEngine(), new BereavementBehaviorBridge() };
-            _modifierEngines = new IBehaviorModifierEngine[] { new TraitBiasEngine(), new PsychologicalConflictBiasEngine(), new InvestmentModelBiasEngine(), new AffectiveStateEngine(), new CircadianArousalEngine(), new HabitRoutineEngine(), new LearnedHabitEngine(loggerFactory.CreateLogger<LearnedHabitEngine>()), new MemoryInfluenceEngine(), new EnvironmentalAffordanceEngine(), new WorldObjectAffordanceEngine(), new ObjectInteractionBehaviorModifier(objectProvider), new GoalBehaviorModifier(loggerFactory.CreateLogger<GoalBehaviorModifier>(), goalCfg?.Value.MaxFlatBiasPerGoal ?? 12.0, goalCfg?.Value.ShieldingCommitmentThreshold ?? 0.5, goalCfg?.Value.ShieldingMaxInhibition ?? 8.0, goalCfg?.Value.ShieldingStressDampening ?? 0.6), new DailyScheduleBehaviorModifier(loggerFactory.CreateLogger<DailyScheduleBehaviorModifier>(), scheduleCfg?.Value),
+            _modifierEngines = new List<IBehaviorModifierEngine> { new TraitBiasEngine(), new PsychologicalConflictBiasEngine(), new InvestmentModelBiasEngine(), new AffectiveStateEngine(), new CircadianArousalEngine(), new HabitRoutineEngine(), new LearnedHabitEngine(loggerFactory.CreateLogger<LearnedHabitEngine>()), new MemoryInfluenceEngine(), new EnvironmentalAffordanceEngine(), new WorldObjectAffordanceEngine(), new ObjectInteractionBehaviorModifier(objectProvider), new GoalBehaviorModifier(loggerFactory.CreateLogger<GoalBehaviorModifier>(), goalCfg?.Value.MaxFlatBiasPerGoal ?? 12.0, goalCfg?.Value.ShieldingCommitmentThreshold ?? 0.5, goalCfg?.Value.ShieldingMaxInhibition ?? 8.0, goalCfg?.Value.ShieldingStressDampening ?? 0.6), new DailyScheduleBehaviorModifier(loggerFactory.CreateLogger<DailyScheduleBehaviorModifier>(), scheduleCfg?.Value),
                 new Modifiers.ValuesBehaviorModifier(loggerFactory.CreateLogger<Modifiers.ValuesBehaviorModifier>()),
                 new Modifiers.InterestBehaviorModifier(),
                 new Modifiers.DarkCoreModifier(loggerFactory.CreateLogger<Modifiers.DarkCoreModifier>()),
@@ -118,6 +118,12 @@ namespace GameEngineTools.Characters.Engines.Behavior
         }
 
         #endregion Construction
+
+        /// <summary>Appends a modifier to the chain; lets tests inject a candidate after the first stage gate.</summary>
+        internal void AddModifier(IBehaviorModifierEngine modifier)
+        {
+            _modifierEngines.Add(modifier);
+        }
 
         #region IEngine
 
