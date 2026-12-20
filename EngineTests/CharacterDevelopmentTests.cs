@@ -126,6 +126,40 @@ namespace EngineTests
             Assert.IsFalse(committed.Any(ev => ev.ActionName is Work or Create or InviteIntimacy or ReachOut));
         }
 
+        [TestMethod]
+        public void DevelopmentPolicy_StageBoundaryFollowsTheConfiguredAge()
+        {
+            var ctx = BabyContext();
+            var fourYearsLater = WDateTime.New(104, 1, 2);
+
+            var byDefault = new DefaultCharacterDevelopmentPolicy().ResolveStadium(ctx, fourYearsLater);
+            var later = new DefaultCharacterDevelopmentPolicy(StadiumThresholds.Default with { ChildMin = 5 }).ResolveStadium(ctx, fourYearsLater);
+
+            Assert.AreEqual(StadiumType.Child, byDefault);
+            Assert.AreEqual(StadiumType.Baby, later);
+        }
+
+        [TestMethod]
+        public void BehaviorConfig_ChildSoftBlockZeroesTheListedActionsAndKeepsTheCandidates()
+        {
+            var blocked = new HashSet<string>(new BehaviorConfig().ChildSoftBlockedActions.Split(','));
+            var candidates = new List<BehaviorCandidate>
+            {
+                new(Produce, 40, WTimeSpan.FromHours(1), BehaviorDomain.Competence),
+                new(UseObjectForWork, 30, WTimeSpan.FromHours(1), BehaviorDomain.Competence),
+                new(Eat, 50, WTimeSpan.FromHours(1), BehaviorDomain.Physiological),
+                new(ReachOut, 20, WTimeSpan.FromHours(1), BehaviorDomain.Social)
+            };
+
+            DefaultBehaviorEngine.ZeroBlockedUtility(candidates, blocked);
+
+            Assert.AreEqual(4, candidates.Count);
+            Assert.AreEqual(0.0, candidates.Single(c => c.Name == Produce).Utility);
+            Assert.AreEqual(0.0, candidates.Single(c => c.Name == UseObjectForWork).Utility);
+            Assert.AreEqual(50.0, candidates.Single(c => c.Name == Eat).Utility);
+            Assert.AreEqual(20.0, candidates.Single(c => c.Name == ReachOut).Utility);
+        }
+
         private static IHumanContext BabyContext()
         {
             var self = new HumanId(Guid.NewGuid());

@@ -61,6 +61,7 @@ namespace GameEngineTools.Characters.Engines.Behavior
         /// Always active — does not depend on any optional provider.
         /// </summary>
         private readonly ObjectAffordanceGatingEngine _objectAffordanceGatingEngine;
+        private readonly HashSet<string> _childSoftBlocked;
 
         #endregion Private fields
 
@@ -110,7 +111,9 @@ namespace GameEngineTools.Characters.Engines.Behavior
             _sleepCoordinator = new DefaultSleepCoordinator(sleepCfg.Value, Config, loggerFactory);
             _intentManagementEngine = new DefaultIntentManagementEngine(loggerFactory.CreateLogger<DefaultIntentManagementEngine>());
             _arbitrationEngine = new DefaultActionArbitrationEngine(loggerFactory.CreateLogger<DefaultActionArbitrationEngine>());
-            _developmentPolicy = developmentPolicy ?? new DefaultCharacterDevelopmentPolicy();
+            var defaults = StadiumThresholds.Default;
+            _developmentPolicy = developmentPolicy ?? new DefaultCharacterDevelopmentPolicy(defaults with { ChildMin = Config.ChildStageMinYears, TeenagerMin = Config.TeenagerStageMinYears });
+            _childSoftBlocked = new HashSet<string>(Config.ChildSoftBlockedActions.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
             _habitApplicabilityModulator = habitApplicabilityModulator ?? NoOpHabitApplicabilityModulator.Instance;
             _objectProvider = objectProvider;
         }
@@ -366,6 +369,23 @@ namespace GameEngineTools.Characters.Engines.Behavior
         {
             var stadium = _developmentPolicy.ResolveStadium(context.HumanContext, context.Now);
             candidates.RemoveAll(candidate => !_developmentPolicy.AllowsAction(stadium, candidate.Name));
+
+            if (stadium == StadiumType.Child)
+            {
+                ZeroBlockedUtility(candidates, _childSoftBlocked);
+            }
+        }
+
+        /// <summary>Soft block: a blocked candidate stays visible for intent tracking but its utility is zero, so it cannot win arbitration.</summary>
+        internal static void ZeroBlockedUtility(List<BehaviorCandidate> candidates, ISet<string> blocked)
+        {
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                if (blocked.Contains(candidates[i].Name))
+                {
+                    candidates[i] = candidates[i] with { Utility = 0.0 };
+                }
+            }
         }
 
         /// <summary>

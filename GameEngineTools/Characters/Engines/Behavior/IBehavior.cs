@@ -254,7 +254,13 @@ namespace GameEngineTools.Characters.Engines.Behavior
     /// <summary>Thirst from which a person starts to drink; below it there is no drink to choose, so a drink ends at its target instead of turning into a chain of sips. Equal to the thirst onset of about 2 percent body-mass loss, <c>PhysiologyConfig.ThirstOnsetBodyMassPercent</c> x body mass / litres per point = 40 (a test keeps them equal); the thirst before exercise was 36 of 100 in Capitan-Jimenez and Aragon-Vargas 2022.</summary>
     double DrinkStartThirst = 40.0,
     /// <summary>Hunger from which a person starts to eat; same reasoning, about 3 meals a day with a meal ending at hunger 20. Pick.</summary>
-    double EatStartHunger = 40.0)
+    double EatStartHunger = 40.0,
+    /// <summary>Age in years at which the Baby stage ends and the Child stage begins; the behavior gate uses it (a design pick, the older value of <c>StadiumThresholds.Default</c>).</summary>
+    int ChildStageMinYears = 3,
+    /// <summary>Age in years at which the Child stage ends and the Teenager stage begins (a design pick, the older value of <c>StadiumThresholds.Default</c>).</summary>
+    int TeenagerStageMinYears = 12,
+    /// <summary>Comma-separated actions whose utility is zeroed for a Child (a soft block: the candidate stays, it only loses arbitration); a design pick, adult production, trade and fighting.</summary>
+    string ChildSoftBlockedActions = "Produce,Process,Buy,Sell,Barter,Fight,Build,Plough,Sow,Reap,Thresh,UseObject:Work")
     {
         /// <summary>Parameterless constructor — all fields use their defaults.</summary>
         public BehaviorConfig() : this(0.25, 0.1, 2, 8, 4, 12, 16, true, 10, 8, 1, 2, 75) { }

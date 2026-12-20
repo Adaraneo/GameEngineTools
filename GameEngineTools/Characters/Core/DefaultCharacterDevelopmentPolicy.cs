@@ -13,6 +13,14 @@ namespace GameEngineTools.Characters.Core
     /// </summary>
     public sealed class DefaultCharacterDevelopmentPolicy : ICharacterDevelopmentPolicy
     {
+        private readonly StadiumThresholds _thresholds;
+
+        /// <summary>Creates the policy with the given stage boundaries, or <see cref="StadiumThresholds.Default"/> when none.</summary>
+        public DefaultCharacterDevelopmentPolicy(StadiumThresholds? thresholds = null)
+        {
+            _thresholds = thresholds ?? StadiumThresholds.Default;
+        }
+
         #region ICharacterDevelopmentPolicy
 
         /// <inheritdoc/>
@@ -27,7 +35,7 @@ namespace GameEngineTools.Characters.Core
             }
 
             var ageYears = AgeYears(context.Identity.BirthDate, now.Date);
-            return StadiumResolver.Resolve(Math.Max(0, ageYears));
+            return StadiumResolver.Resolve(Math.Max(0, ageYears), _thresholds);
         }
 
         /// <inheritdoc/>
