@@ -392,6 +392,10 @@ namespace GameEngineTools.World.Simulation
             RouteMoveTo(now, living);
             RouteToolRequests(now, living);
             RouteToolReturns(now, living);
+
+            // Escort: a baby cannot walk anywhere alone, so after this tick's moves it stays at its caregiver's side.
+            EscortBabies(chars, living);
+
             HandBackToOwners(now, living);
             NoticeOwnTools(now, living);
             PutAwayCarriedTools(now, living);
@@ -843,6 +847,60 @@ namespace GameEngineTools.World.Simulation
                     _log.NewbornPlacedWithMother(child.Id.Value.ToString(), mother.Id.Value.ToString(), childLocation ?? "unplaced", motherLocation);
                 }
             }
+        }
+
+        /// <summary>Keeps every living Baby-stage child where its escort is, between feedings too; a child with no escort stays where it is.</summary>
+        private void EscortBabies(IReadOnlyList<IHuman> chars, IReadOnlyList<IHuman> living)
+        {
+            foreach (var child in living)
+            {
+                if (child.Stadium != StadiumType.Baby || _inTransit.ContainsKey(child.Id))
+                {
+                    continue;
+                }
+
+                var escort = FindEscort(child, chars);
+                if (escort is null || _inTransit.ContainsKey(escort.Id))
+                {
+                    continue;
+                }
+
+                var escortLocation = _locationService.GetLocation(escort.Id);
+                if (escortLocation is not null && _locationService.GetLocation(child.Id) != escortLocation)
+                {
+                    _locationService.MoveCharacter(child.Id, escortLocation);
+                    _fullyMetLocations.Remove(escortLocation);
+                }
+            }
+        }
+
+        /// <summary>The living mother, else another living parent, else a living grandparent (the child holds a Grandchild edge toward them), else a living sibling who is not a baby itself; <c>null</c> when there is none.</summary>
+        private IHuman? FindEscort(IHuman child, IReadOnlyList<IHuman> chars)
+        {
+            var caregiver = FindCaregiver(child, chars);
+            if (caregiver is not null && !_dead.Contains(caregiver.Id))
+            {
+                return caregiver;
+            }
+
+            return FindLivingKin(child, chars, KinRole.Grandchild) ?? FindLivingKin(child, chars, KinRole.Sibling);
+        }
+
+        private IHuman? FindLivingKin(IHuman child, IReadOnlyList<IHuman> chars, KinRole role)
+        {
+            foreach (var candidate in chars)
+            {
+                if (candidate.Id != child.Id
+                    && !_dead.Contains(candidate.Id)
+                    && candidate.Stadium != StadiumType.Baby
+                    && child.Snapshot.Relationships.Edges.TryGetValue(candidate.Id, out var edge)
+                    && edge.KinRole == role)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
         }
 
         #endregion Nursing

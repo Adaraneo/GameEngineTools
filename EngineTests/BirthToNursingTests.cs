@@ -46,7 +46,13 @@ namespace EngineTests
             RunBirth(placeNewborn: false);
         }
 
-        private void RunBirth(bool placeNewborn)
+        [TestMethod]
+        public void ABaby_FollowsItsMotherBetweenLocations_NotOnlyAtFeeding()
+        {
+            RunBirth(placeNewborn: true, walkMother: true);
+        }
+
+        private void RunBirth(bool placeNewborn, bool walkMother = false)
         {
             var rngFactory = ServiceProvider.GetRequiredService<IRandomSourceFactory>();
             var factory = ServiceProvider.GetRequiredService<IHumanFactory>();
@@ -60,6 +66,11 @@ namespace EngineTests
             ServiceProvider.GetRequiredService<SqliteWorldDatabase>().InsertLocation(square, "r");
             var buffer = ServiceProvider.GetRequiredService<WorldObjectWriteBuffer>();
             SeedEnvironment(buffer, square.Id);
+            var otherSquare = new LocationDescriptor("birth_square_b", "Square B", 0.05, 0.01, 50, false, LocationType.Social);
+            locations.RegisterLocation(otherSquare);
+            ServiceProvider.GetRequiredService<SqliteWorldDatabase>().InsertLocation(otherSquare, "r");
+            var apart = 0;
+            var tickNumber = 0;
 
             var mother = factory.Create(Blueprint(rngFactory, 0, SexBiology.Female));
             var father = factory.Create(Blueprint(rngFactory, 1, SexBiology.Male));
@@ -103,7 +114,17 @@ namespace EngineTests
                 DefaultCharacterLod = CognitiveResolutionLevel.Nearby,
                 OnTick = (now, chars) =>
                 {
+                    if (walkMother && children.Count > 0 && ++tickNumber % 7 == 0)
+                    {
+                        locations.MoveCharacter(mother.Id, locations.GetLocation(mother.Id) == square.Id ? otherSquare.Id : square.Id);
+                    }
+
                     orchestrator.OnTick(now, chars);
+                    if (walkMother && children.Count > 0 && locations.GetLocation(children[0].Id) != locations.GetLocation(mother.Id))
+                    {
+                        apart++;
+                    }
+
                     foreach (var c in chars)
                     {
                         foreach (var e in c.LastOutbox)
@@ -142,6 +163,7 @@ namespace EngineTests
             Assert.AreEqual(locations.GetLocation(mother.Id), locations.GetLocation(children[0].Id), "A nursed baby stays where its mother is.");
             Assert.IsTrue(children[0].Snapshot.Physiology.EnergyReserve is null, "A protected infant has no energy reserve of its own.");
             Assert.IsTrue(mother.Snapshot.Physiology.SpentKcalTotal > 0.0);
+            Assert.AreEqual(0, apart, "A baby is with its mother after every tick, even when she walks off between two feedings.");
         }
 
         private static void SeedEnvironment(WorldObjectWriteBuffer buffer, string locationId)

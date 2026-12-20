@@ -42,7 +42,7 @@ namespace GameEngineTools.Characters.Core
         public bool AllowsAction(StadiumType stadium, string actionName)
             => stadium switch
             {
-                StadiumType.Baby => actionName is Eat or Drink or SelfCare or Idle or MoveToRest,
+                StadiumType.Baby => actionName is Eat or Drink or SelfCare or Idle,
                 StadiumType.Child => actionName is not (Work or Create or MoveToWork or InviteIntimacy or MoveToPrivate),
                 StadiumType.Teenager => actionName is not InviteIntimacy,
                 _ => true
