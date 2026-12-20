@@ -25,6 +25,7 @@ namespace GameEngineTools.Characters.Engines.Behavior.Sleep
         private readonly BehaviorConfig _behaviorCfg;
         private readonly ILoggerFactory _loggerFactory;
         private readonly ILogger _log;
+        private readonly ICharacterDevelopmentPolicy? _developmentPolicy;
         private ISleepSession? _activeSession;
 
         /// <summary>Session state from a loaded save, turned into a live session on the next tick (the character's RNG is only available then).</summary>
@@ -34,8 +35,9 @@ namespace GameEngineTools.Characters.Engines.Behavior.Sleep
 
         #region Construction
 
-        public DefaultSleepCoordinator(SleepConfig sleepCfg, BehaviorConfig behaviorCfg, ILoggerFactory loggerFactory)
+        public DefaultSleepCoordinator(SleepConfig sleepCfg, BehaviorConfig behaviorCfg, ILoggerFactory loggerFactory, ICharacterDevelopmentPolicy? developmentPolicy = null)
         {
+            _developmentPolicy = developmentPolicy;
             _sleepCfg = sleepCfg; _behaviorCfg = behaviorCfg; _loggerFactory = loggerFactory; _log = loggerFactory.CreateLogger<DefaultSleepCoordinator>();
         }
 
@@ -124,6 +126,13 @@ namespace GameEngineTools.Characters.Engines.Behavior.Sleep
                 // A character in no known kind of place keeps the earlier rule (sleep in place only once bedtime is urgent); one standing somewhere goes to bed unless its body is depleted.
                 var placed = surface.Kind != SurfaceKind.Unknown;
                 var sleepsOnTheSpot = placed ? bodyEmergency : isEmergency;
+
+                // A Baby does not walk to bed on its own (its escort keeps it at its caregiver's side), so it sleeps where it is.
+                if (_developmentPolicy is not null && _developmentPolicy.ResolveStadium(ctx, context.Now) == StadiumType.Baby)
+                {
+                    sleepsOnTheSpot = true;
+                }
+
                 if (!inRestLocation && !sleepsOnTheSpot)
                 {
                     if (placed && state.CurrentPlan is { Name: MoveToRest } onTheWay)

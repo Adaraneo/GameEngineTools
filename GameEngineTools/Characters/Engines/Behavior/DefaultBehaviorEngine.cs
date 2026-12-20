@@ -108,10 +108,10 @@ namespace GameEngineTools.Characters.Engines.Behavior
                 new Modifiers.RegulatoryFitModifier(),       // optional, OFF by default — small eager/vigilant fit bonus
                 new Modifiers.FFFSEscapeModifier() };        // fast proximal-threat escape, OFF by default; last so it dominates when it fires
             _objectAffordanceGatingEngine = new ObjectAffordanceGatingEngine(workCatalog, economyCfg?.Value);
-            _sleepCoordinator = new DefaultSleepCoordinator(sleepCfg.Value, Config, loggerFactory);
-            _intentManagementEngine = new DefaultIntentManagementEngine(loggerFactory.CreateLogger<DefaultIntentManagementEngine>());
+                        _intentManagementEngine = new DefaultIntentManagementEngine(loggerFactory.CreateLogger<DefaultIntentManagementEngine>());
             _arbitrationEngine = new DefaultActionArbitrationEngine(loggerFactory.CreateLogger<DefaultActionArbitrationEngine>());
             _developmentPolicy = developmentPolicy ?? new DefaultCharacterDevelopmentPolicy();
+            _sleepCoordinator = new DefaultSleepCoordinator(sleepCfg.Value, Config, loggerFactory, _developmentPolicy);
             _childSoftBlocked = new HashSet<string>(Config.ChildSoftBlockedActions.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
             _habitApplicabilityModulator = habitApplicabilityModulator ?? NoOpHabitApplicabilityModulator.Instance;
             _objectProvider = objectProvider;

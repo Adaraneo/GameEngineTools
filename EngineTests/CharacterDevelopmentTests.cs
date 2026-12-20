@@ -145,6 +145,16 @@ namespace EngineTests
         }
 
         [TestMethod]
+        public void BehaviorEngine_ABabyDoesNotWalkToBedOnItsOwn_AnAdultInTheSameStateDoes()
+        {
+            var baby = SleepyOnAPublicSquare(WDateOnly.New(100, 1, 1));
+            var adult = SleepyOnAPublicSquare(WDateOnly.New(70, 1, 1));
+
+            Assert.IsTrue(CommittedActions(adult).Contains(MoveToRest), "Control: a sleepy adult away from a bed goes to bed.");
+            Assert.IsFalse(CommittedActions(baby).Contains(MoveToRest), "A Baby is carried, it does not choose the walk.");
+        }
+
+        [TestMethod]
         public void DevelopmentPolicy_StageBoundaryFollowsTheConfiguredAge()
         {
             var ctx = BabyContext();
@@ -294,6 +304,33 @@ namespace EngineTests
                     hipBreadthCm: 38,
                     noseProjection: 0.5,
                     lipFullness: 0.55));
+        }
+
+        private static IHumanContext SleepyOnAPublicSquare(WDateOnly birthDate)
+        {
+            var ctx = (HumanContext)BabyContext();
+            var snapshot = ctx.Snapshot with
+            {
+                Physiology = ctx.Snapshot.Physiology with { Energy = 40, SleepPropensity = 1.0 },
+                InteractionSurface = new InteractionSurface("square", false, 0.1, 0.1, SurfaceKind.Public)
+            };
+            ctx.Snapshot = snapshot;
+            ctx.Identity = ctx.Identity with { BirthDate = birthDate };
+            return ctx;
+        }
+
+        private static List<string> CommittedActions(IHumanContext ctx)
+        {
+            var engine = new DefaultBehaviorEngine(
+                Options.Create(new BehaviorConfig()),
+                Options.Create(new SleepConfig()),
+                LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Warning)), EngineTests.Utils.TestWork.Catalog,
+                new DefaultCharacterDevelopmentPolicy());
+            var outbox = new EventCollector();
+
+            engine.Tick(WDateTime.New(100, 1, 1), WTimeSpan.FromHours(1), ctx, outbox);
+
+            return outbox.Drain().OfType<ActionCommitted>().Select(ev => ev.ActionName).ToList();
         }
 
         private sealed class InjectingModifier : IBehaviorModifierEngine
