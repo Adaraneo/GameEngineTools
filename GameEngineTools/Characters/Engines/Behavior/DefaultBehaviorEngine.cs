@@ -201,6 +201,9 @@ namespace GameEngineTools.Characters.Engines.Behavior
             ApplyDevelopmentGate(context, candidates);
             foreach (var modifier in _modifierEngines) modifier.Modify(context, candidates);
 
+            // Modifiers can add candidates of their own (affordances, schedule), so the stage gate runs again after them.
+            ApplyDevelopmentGate(context, candidates);
+
             _objectAffordanceGatingEngine.Modify(context, candidates);
 
             // Intent management stabilizes direction across ticks but still leaves final choice to arbitration.
